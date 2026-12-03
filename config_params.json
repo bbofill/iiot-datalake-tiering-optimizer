@@ -1,0 +1,315 @@
+{
+  "metadata": {
+    "fleet_turbines": 5000,
+    "n_sensors": 21,
+    "total_tb_month": 10.0,
+    "units": {
+      "volume_capacity": "TB (decimal, 1 TB = 1000 GB)",
+      "bandwidth": "TB/s",
+      "latency_sla": "s",
+      "storage_cost": "EUR/(TB*mes)",
+      "access_cost": "EUR/TB",
+      "read_frequency": "lecturas/mes"
+    }
+  },
+  "tiers": [
+    {
+      "id": "T1",
+      "name": "Hot (NVMe / S3 Standard)",
+      "S": 1.2,
+      "c_stor": 23.0,
+      "c_acc": 0.5,
+      "L": 0.05,
+      "B": 0.05
+    },
+    {
+      "id": "T2",
+      "name": "Warm (S3 Infrequent Access)",
+      "S": 2.5,
+      "c_stor": 12.5,
+      "c_acc": 10.0,
+      "L": 0.5,
+      "B": 0.02
+    },
+    {
+      "id": "T3",
+      "name": "Cold (S3 Glacier Archive)",
+      "S": 10.0,
+      "c_stor": 3.6,
+      "c_acc": 30.0,
+      "L": 5.0,
+      "B": 0.005
+    }
+  ],
+  "partitions": [
+    {
+      "id": "P1",
+      "name": "Tiempo Real (0-24h)",
+      "D": 0.5,
+      "f": 60.0,
+      "T": 15.0
+    },
+    {
+      "id": "P2",
+      "name": "Operativo (1-3d)",
+      "D": 1.0,
+      "f": 30.0,
+      "T": 35.0
+    },
+    {
+      "id": "P3",
+      "name": "Diagnostico Semanal (3-7d)",
+      "D": 1.5,
+      "f": 12.0,
+      "T": 100.0
+    },
+    {
+      "id": "P4",
+      "name": "Tendencias Mensuales (1-4sem)",
+      "D": 3.0,
+      "f": 4.0,
+      "T": 250.0
+    },
+    {
+      "id": "P5",
+      "name": "Archivo Historico (>1mes)",
+      "D": 4.0,
+      "f": 0.1,
+      "T": 1500.0
+    }
+  ],
+  "calibration": {
+    "alpha": 0.16660008883945068,
+    "alpha_se": 0.014155034247358705,
+    "alpha_r2": 0.7363618449330449,
+    "alpha_rmse": 0.7462282897518475,
+    "alpha_all22": 0.15900236830294,
+    "alpha_all22_r2": 0.5729066504660267,
+    "beta": 0.09232230375828113,
+    "beta_se": 0.001338249578776707,
+    "beta_r2": 0.9975544636628754,
+    "beta_rmse": 0.041314800273921586,
+    "beta_all22": 0.11119601448011321,
+    "beta_all22_r2": 0.06911401332893474,
+    "r_max": 5.564799768192748,
+    "pareto_cpu_count": 11,
+    "pareto_read_count": 5,
+    "lifetime_reads_amortization": 100.0
+  },
+  "feasibility": {
+    "total_capacity_TB": 13.7,
+    "min_compressed_volume_TB": 1.7970098505894039,
+    "capacity_feasible": true,
+    "sla_checks": [
+      {
+        "id": "P1",
+        "T_sla": 15.0,
+        "T_min_hot": 10.05,
+        "feasible": true
+      },
+      {
+        "id": "P2",
+        "T_sla": 35.0,
+        "T_min_hot": 20.05,
+        "feasible": true
+      },
+      {
+        "id": "P3",
+        "T_sla": 100.0,
+        "T_min_hot": 30.05,
+        "feasible": true
+      },
+      {
+        "id": "P4",
+        "T_sla": 250.0,
+        "T_min_hot": 60.05,
+        "feasible": true
+      },
+      {
+        "id": "P5",
+        "T_sla": 1500.0,
+        "T_min_hot": 80.05,
+        "feasible": true
+      }
+    ],
+    "all_sla_feasible": true
+  },
+  "codec_lookup": [
+    {
+      "label": "NONE",
+      "codec": "NONE",
+      "level": null,
+      "ratio": 1.0,
+      "rel_cpu_cost": 1.0,
+      "rel_read_time": 1.0
+    },
+    {
+      "label": "LZ4",
+      "codec": "LZ4",
+      "level": null,
+      "ratio": 2.7075956711460134,
+      "rel_cpu_cost": 1.3130570680823037,
+      "rel_read_time": 1.2807846335170139
+    },
+    {
+      "label": "SNAPPY",
+      "codec": "SNAPPY",
+      "level": null,
+      "ratio": 2.3809128885612485,
+      "rel_cpu_cost": 1.8622030934100835,
+      "rel_read_time": 1.8518248017073662
+    },
+    {
+      "label": "ZSTD_1",
+      "codec": "ZSTD",
+      "level": 1,
+      "ratio": 3.362515558863086,
+      "rel_cpu_cost": 3.556940327201917,
+      "rel_read_time": 3.569245882840076
+    },
+    {
+      "label": "ZSTD_2",
+      "codec": "ZSTD",
+      "level": 2,
+      "ratio": 4.3158208835220275,
+      "rel_cpu_cost": 3.5852969996154354,
+      "rel_read_time": 3.5887406746726023
+    },
+    {
+      "label": "ZSTD_3",
+      "codec": "ZSTD",
+      "level": 3,
+      "ratio": 4.7726146874742295,
+      "rel_cpu_cost": 3.2100120313061837,
+      "rel_read_time": 3.1999385850348574
+    },
+    {
+      "label": "ZSTD_4",
+      "codec": "ZSTD",
+      "level": 4,
+      "ratio": 4.882312291881361,
+      "rel_cpu_cost": 3.1626260496384093,
+      "rel_read_time": 3.142218711177596
+    },
+    {
+      "label": "ZSTD_5",
+      "codec": "ZSTD",
+      "level": 5,
+      "ratio": 4.997542322148289,
+      "rel_cpu_cost": 3.1577043771628226,
+      "rel_read_time": 3.085241932914927
+    },
+    {
+      "label": "ZSTD_6",
+      "codec": "ZSTD",
+      "level": 6,
+      "ratio": 5.06888227079947,
+      "rel_cpu_cost": 2.9734839934013295,
+      "rel_read_time": 2.833859013155729
+    },
+    {
+      "label": "ZSTD_7",
+      "codec": "ZSTD",
+      "level": 7,
+      "ratio": 5.1287988668013895,
+      "rel_cpu_cost": 3.0724309440233033,
+      "rel_read_time": 2.881618959640598
+    },
+    {
+      "label": "ZSTD_8",
+      "codec": "ZSTD",
+      "level": 8,
+      "ratio": 5.130029177784744,
+      "rel_cpu_cost": 3.163856467757325,
+      "rel_read_time": 2.8995954512152107
+    },
+    {
+      "label": "ZSTD_9",
+      "codec": "ZSTD",
+      "level": 9,
+      "ratio": 5.134697222646704,
+      "rel_cpu_cost": 3.109249221686118,
+      "rel_read_time": 2.845294428694189
+    },
+    {
+      "label": "ZSTD_10",
+      "codec": "ZSTD",
+      "level": 10,
+      "ratio": 5.189840278588523,
+      "rel_cpu_cost": 3.155776887488599,
+      "rel_read_time": 2.7935527028317892
+    },
+    {
+      "label": "ZSTD_11",
+      "codec": "ZSTD",
+      "level": 11,
+      "ratio": 5.228676762097909,
+      "rel_cpu_cost": 3.2225692420277077,
+      "rel_read_time": 2.7270410601088733
+    },
+    {
+      "label": "ZSTD_12",
+      "codec": "ZSTD",
+      "level": 12,
+      "ratio": 5.228676762097909,
+      "rel_cpu_cost": 3.2459521476500908,
+      "rel_read_time": 2.755168349631957
+    },
+    {
+      "label": "ZSTD_13",
+      "codec": "ZSTD",
+      "level": 13,
+      "ratio": 5.20938140372892,
+      "rel_cpu_cost": 3.537786983863185,
+      "rel_read_time": 2.7892419329149627
+    },
+    {
+      "label": "ZSTD_14",
+      "codec": "ZSTD",
+      "level": 14,
+      "ratio": 5.220767571528993,
+      "rel_cpu_cost": 3.6189648115301334,
+      "rel_read_time": 2.7924378046060556
+    },
+    {
+      "label": "ZSTD_15",
+      "codec": "ZSTD",
+      "level": 15,
+      "ratio": 5.224520211919228,
+      "rel_cpu_cost": 3.6348362129912215,
+      "rel_read_time": 2.7355142866243343
+    },
+    {
+      "label": "ZSTD_16",
+      "codec": "ZSTD",
+      "level": 16,
+      "ratio": 5.277995231611481,
+      "rel_cpu_cost": 4.505190826438938,
+      "rel_read_time": 2.9196317650431336
+    },
+    {
+      "label": "ZSTD_17",
+      "codec": "ZSTD",
+      "level": 17,
+      "ratio": 5.373012594026027,
+      "rel_cpu_cost": 4.8616846309364155,
+      "rel_read_time": 2.9150870576244254
+    },
+    {
+      "label": "ZSTD_18",
+      "codec": "ZSTD",
+      "level": 18,
+      "ratio": 5.550856370231149,
+      "rel_cpu_cost": 5.233571065328709,
+      "rel_read_time": 2.8653947058261195
+    },
+    {
+      "label": "ZSTD_19",
+      "codec": "ZSTD",
+      "level": 19,
+      "ratio": 5.564799768192748,
+      "rel_cpu_cost": 5.850990412165414,
+      "rel_read_time": 2.9031208231134586
+    }
+  ]
+}
