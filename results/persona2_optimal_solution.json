@@ -1,0 +1,774 @@
+{
+  "metadata": {
+    "solver_reference": "trust-constr",
+    "n_starts": 10,
+    "seed": 42
+  },
+  "feasibility": {
+    "total_capacity_TB": 13.7,
+    "min_compressed_volume_TB": 1.7970098505894039,
+    "capacity_feasible": true,
+    "sla_checks": [
+      {
+        "partition": "P1",
+        "T_sla": 15.0,
+        "T_min_hot": 10.05,
+        "feasible": true,
+        "strict_slater": true
+      },
+      {
+        "partition": "P2",
+        "T_sla": 35.0,
+        "T_min_hot": 20.05,
+        "feasible": true,
+        "strict_slater": true
+      },
+      {
+        "partition": "P3",
+        "T_sla": 100.0,
+        "T_min_hot": 30.05,
+        "feasible": true,
+        "strict_slater": true
+      },
+      {
+        "partition": "P4",
+        "T_sla": 250.0,
+        "T_min_hot": 60.05,
+        "feasible": true,
+        "strict_slater": true
+      },
+      {
+        "partition": "P5",
+        "T_sla": 1500.0,
+        "T_min_hot": 80.05,
+        "feasible": true,
+        "strict_slater": true
+      }
+    ],
+    "all_sla_feasible": true,
+    "feasible": true
+  },
+  "optimal_solution": {
+    "C_star_eur_month": 183.4086791967972,
+    "storage_cost_eur_month": 37.04426660960695,
+    "access_cost_eur_month": 146.36441258719026,
+    "x_star": [
+      [
+        0.9999999998627569,
+        9.381143988116946e-11,
+        4.343172167748511e-11
+      ],
+      [
+        0.99999999992915,
+        2.061391219611736e-11,
+        5.023604209894673e-11
+      ],
+      [
+        0.9999999994456096,
+        5.177966659534942e-10,
+        3.659373069152056e-11
+      ],
+      [
+        0.9207067785492054,
+        0.07929322129077129,
+        1.6002342294839432e-10
+      ],
+      [
+        4.020776848129976e-11,
+        4.881463490940969e-08,
+        0.9999999511451574
+      ]
+    ],
+    "r_star": [
+      [
+        3.2127655174497125,
+        3.5422358085135577,
+        2.164155331069988
+      ],
+      [
+        3.8454586408034186,
+        2.8384702503177737,
+        2.913028897486566
+      ],
+      [
+        5.208910475176978,
+        1.654450953611482,
+        3.1936638089155673
+      ],
+      [
+        5.564799766250709,
+        1.4475729561732966,
+        1.7613451655061663
+      ],
+      [
+        3.218632632620879,
+        3.7410442647344904,
+        1.9485419002642907
+      ]
+    ],
+    "r_canonical_kkt": [
+      [
+        3.2127655738679377,
+        1.056062714150893,
+        1.005931816154318
+      ],
+      [
+        3.8454586415041034,
+        1.1019004032988815,
+        1.0115667830261588
+      ],
+      [
+        5.208910514012057,
+        1.2126091171960929,
+        1.0283784605291293
+      ],
+      [
+        5.564799768192748,
+        1.4475729805771238,
+        1.0775436573383748
+      ],
+      [
+        5.564799768192748,
+        3.7163140351466866,
+        1.948541904436407
+      ]
+    ],
+    "evaluation": {
+      "total_cost_eur_month": 183.4086791967972,
+      "storage_cost_eur_month": 37.04426660960695,
+      "access_cost_eur_month": 146.36441258719026,
+      "tier_raw_volume_TB": [
+        5.76212033483739,
+        0.23787985997506816,
+        3.9999998051875423
+      ],
+      "tier_compressed_volume_TB": [
+        1.199999999856156,
+        0.16433005267274745,
+        2.0528169318072282
+      ],
+      "tier_capacity_TB": [
+        1.2,
+        2.5,
+        10.0
+      ],
+      "tier_utilization_pct": [
+        99.99999998801299,
+        6.573202106909898,
+        20.52816931807228
+      ],
+      "tier_slack_TB": [
+        1.4384404778411408e-10,
+        2.3356699473272524,
+        7.947183068192771
+      ],
+      "partition_latency_s": [
+        14.570405802881954,
+        34.999999702380606,
+        79.1144872340831,
+        173.71497928684468,
+        871.4522193360851
+      ],
+      "partition_sla_s": [
+        15.0,
+        35.0,
+        100.0,
+        250.0,
+        1500.0
+      ],
+      "partition_sla_utilization_pct": [
+        97.13603868587968,
+        99.99999914965888,
+        79.1144872340831,
+        69.48599171473788,
+        58.096814622405674
+      ],
+      "partition_sla_slack_s": [
+        0.42959419711804614,
+        2.9761939401851123e-07,
+        20.8855127659169,
+        76.28502071315532,
+        628.5477806639149
+      ],
+      "max_coverage_error": 0.0,
+      "max_capacity_violation_TB": 0.0,
+      "max_sla_violation_s": 0.0,
+      "max_primal_violation": 0.0,
+      "active_allocations": [
+        {
+          "partition_id": "P1",
+          "partition_name": "Tiempo Real (0-24h)",
+          "tier_id": "T1",
+          "tier_name": "Hot (NVMe / S3 Standard)",
+          "x_ij": 0.9999999998627569,
+          "raw_TB": 0.49999999993137845,
+          "compressed_TB": 0.15562916036532837,
+          "r_ij_continuous": 3.2127655174497125,
+          "projected_codec": "ZSTD_1",
+          "projected_ratio": 3.362515558863086,
+          "codec_gap": 0.14975004141337367
+        },
+        {
+          "partition_id": "P2",
+          "partition_name": "Operativo (1-3d)",
+          "tier_id": "T1",
+          "tier_name": "Hot (NVMe / S3 Standard)",
+          "x_ij": 0.99999999992915,
+          "raw_TB": 0.99999999992915,
+          "compressed_TB": 0.26004700435946526,
+          "r_ij_continuous": 3.8454586408034186,
+          "projected_codec": "ZSTD_2",
+          "projected_ratio": 4.3158208835220275,
+          "codec_gap": 0.47036224271860894
+        },
+        {
+          "partition_id": "P3",
+          "partition_name": "Diagnostico Semanal (3-7d)",
+          "tier_id": "T1",
+          "tier_name": "Hot (NVMe / S3 Standard)",
+          "x_ij": 0.9999999994456096,
+          "raw_TB": 1.4999999991684143,
+          "compressed_TB": 0.28796808974096455,
+          "r_ij_continuous": 5.208910475176978,
+          "projected_codec": "ZSTD_13",
+          "projected_ratio": 5.20938140372892,
+          "codec_gap": 0.0004709285519419737
+        },
+        {
+          "partition_id": "P4",
+          "partition_name": "Tendencias Mensuales (1-4sem)",
+          "tier_id": "T1",
+          "tier_name": "Hot (NVMe / S3 Standard)",
+          "x_ij": 0.9207067785492054,
+          "raw_TB": 2.762120335647616,
+          "compressed_TB": 0.49635574534042903,
+          "r_ij_continuous": 5.564799766250709,
+          "projected_codec": "ZSTD_19",
+          "projected_ratio": 5.564799768192748,
+          "codec_gap": 1.9420394181679512e-09
+        },
+        {
+          "partition_id": "P4",
+          "partition_name": "Tendencias Mensuales (1-4sem)",
+          "tier_id": "T2",
+          "tier_name": "Warm (S3 Infrequent Access)",
+          "x_ij": 0.07929322129077129,
+          "raw_TB": 0.23787966387231388,
+          "compressed_TB": 0.16432999998919298,
+          "r_ij_continuous": 1.4475729561732966,
+          "projected_codec": "NONE",
+          "projected_ratio": 1.0,
+          "codec_gap": 0.4475729561732966
+        },
+        {
+          "partition_id": "P5",
+          "partition_name": "Archivo Historico (>1mes)",
+          "tier_id": "T3",
+          "tier_name": "Cold (S3 Glacier Archive)",
+          "x_ij": 0.9999999511451574,
+          "raw_TB": 3.9999998045806295,
+          "compressed_TB": 2.0528169314902023,
+          "r_ij_continuous": 1.9485419002642907,
+          "projected_codec": "SNAPPY",
+          "projected_ratio": 2.3809128885612485,
+          "codec_gap": 0.43237098829695775
+        }
+      ],
+      "codec_grid": [
+        [
+          "ZSTD_1",
+          "-",
+          "-"
+        ],
+        [
+          "ZSTD_2",
+          "-",
+          "-"
+        ],
+        [
+          "ZSTD_13",
+          "-",
+          "-"
+        ],
+        [
+          "ZSTD_19",
+          "NONE",
+          "-"
+        ],
+        [
+          "-",
+          "-",
+          "SNAPPY"
+        ]
+      ],
+      "discrete_projection": {
+        "r_discrete": [
+          [
+            3.362515558863086,
+            3.362515558863086,
+            2.3809128885612485
+          ],
+          [
+            4.3158208835220275,
+            2.7075956711460134,
+            2.7075956711460134
+          ],
+          [
+            5.20938140372892,
+            1.0,
+            3.362515558863086
+          ],
+          [
+            5.564799768192748,
+            1.0,
+            2.3809128885612485
+          ],
+          [
+            3.362515558863086,
+            3.362515558863086,
+            2.3809128885612485
+          ]
+        ],
+        "total_cost_eur_month": 192.83048353897752,
+        "storage_cost_eur_month": 35.8097340489829,
+        "access_cost_eur_month": 157.0207494899946,
+        "cost_delta_eur_month": 9.421804342180309,
+        "cost_delta_pct": 5.137054791213413,
+        "max_capacity_violation_TB": 0.0,
+        "max_sla_violation_s": 5.351061830805548,
+        "feasible_within_1e-2": false
+      }
+    }
+  },
+  "kkt_verification": {
+    "kkt_satisfied": true,
+    "tolerance": 1e-05,
+    "stationarity": {
+      "passed": true,
+      "max_dL_dx": 0.0,
+      "max_dL_dr": 6.703990589329578e-07,
+      "max_eq10_diff": 1.3407981178659156e-06,
+      "eq10_interior_checks": [
+        {
+          "partition": "P1",
+          "tier": "T1",
+          "x_ij": 0.9999999998627569,
+          "r_ij": 3.2127655174497125,
+          "r_kkt": 3.2127655738679377,
+          "eq10_lhs": 22.11881724807783,
+          "eq10_rhs": 22.11881590727971,
+          "abs_diff": 1.3407981178659156e-06
+        },
+        {
+          "partition": "P2",
+          "tier": "T1",
+          "x_ij": 0.99999999992915,
+          "r_ij": 3.8454586408034186,
+          "r_kkt": 3.8454586415041034,
+          "eq10_lhs": 15.439160097025534,
+          "eq10_rhs": 15.439160087597314,
+          "abs_diff": 9.4282199825102e-09
+        },
+        {
+          "partition": "P3",
+          "tier": "T1",
+          "x_ij": 0.9999999994456096,
+          "r_ij": 5.208910475176978,
+          "r_kkt": 5.208910514012057,
+          "eq10_lhs": 8.414458512088625,
+          "eq10_rhs": 8.41445830898135,
+          "abs_diff": 2.0310727499861514e-07
+        },
+        {
+          "partition": "P4",
+          "tier": "T2",
+          "x_ij": 0.07929322129077129,
+          "r_ij": 1.4475729561732966,
+          "r_kkt": 1.4475729805771238,
+          "eq10_lhs": 5.965256067232792,
+          "eq10_rhs": 5.965255540848543,
+          "abs_diff": 5.263842490776938e-07
+        },
+        {
+          "partition": "P5",
+          "tier": "T3",
+          "x_ij": 0.9999999511451574,
+          "r_ij": 1.9485419002642907,
+          "r_kkt": 1.948541904436407,
+          "eq10_lhs": 0.9481629973425971,
+          "eq10_rhs": 0.9481629891118334,
+          "abs_diff": 8.230763737238078e-09
+        }
+      ]
+    },
+    "primal_feasibility": {
+      "passed": true,
+      "max_h_cov": 0.0,
+      "max_g_cap_TB": 0.0,
+      "max_g_lat_s": 0.0,
+      "max_bound_viol": 0.0
+    },
+    "dual_feasibility": {
+      "passed": true,
+      "min_lambda": 0.0,
+      "min_mu": 0.0,
+      "min_xi_raw": -7.549264466888417e-07,
+      "min_xi_canonical_kkt": -7.801571655363659e-07,
+      "min_eta": 0.0,
+      "min_eta_bar": 0.0
+    },
+    "complementary_slackness": {
+      "passed": true,
+      "max_cs_cap": 2.953224532893542e-08,
+      "max_cs_lat": 3.4484918879722167e-08,
+      "max_cs_x": 6.950658967724819e-07,
+      "max_cs_r_lo": 0.0,
+      "max_cs_r_hi": 2.3230076542249262e-08,
+      "max_cs_overall": 6.950658967724819e-07
+    },
+    "multipliers": {
+      "nu": [
+        -62.767224952309874,
+        -98.65957465199267,
+        -101.30701791954947,
+        -149.91025990891822,
+        -21.188885961313737
+      ],
+      "lambda": [
+        205.30738521247952,
+        0.0,
+        0.0
+      ],
+      "mu": [
+        0.0,
+        0.1158691925754586,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "xi": [
+        [
+          0.0,
+          562.0162556854883,
+          1041.271946453192
+        ],
+        [
+          0.0,
+          382.3345647937695,
+          1382.8918290747617
+        ],
+        [
+          0.0,
+          102.87009565859158,
+          873.3053047121732
+        ],
+        [
+          -7.549264466888417e-07,
+          7.549264466888417e-07,
+          250.98631198092866
+        ],
+        [
+          262.90727119615394,
+          1.1832477725161823,
+          0.0
+        ]
+      ],
+      "xi_canonical_kkt": [
+        [
+          -1.4210854715202004e-14,
+          243.30807279988406,
+          839.0274365987899
+        ],
+        [
+          -2.842170943040401e-14,
+          219.06038862185113,
+          828.6727923387363
+        ],
+        [
+          -1.4210854715202004e-14,
+          95.51104547105042,
+          444.0164185847992
+        ],
+        [
+          -7.801571655363659e-07,
+          7.549264466888417e-07,
+          220.473172858558
+        ],
+        [
+          143.81366455007438,
+          1.18224836665172,
+          0.0
+        ]
+      ],
+      "eta": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "eta_bar": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          11.961691572750704,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "r_canonical_kkt": [
+      [
+        3.2127655738679377,
+        1.056062714150893,
+        1.005931816154318
+      ],
+      [
+        3.8454586415041034,
+        1.1019004032988815,
+        1.0115667830261588
+      ],
+      [
+        5.208910514012057,
+        1.2126091171960929,
+        1.0283784605291293
+      ],
+      [
+        5.564799768192748,
+        1.4475729805771238,
+        1.0775436573383748
+      ],
+      [
+        5.564799768192748,
+        3.7163140351466866,
+        1.948541904436407
+      ]
+    ]
+  },
+  "kkt_slsqp_independent_cross_check": {
+    "kkt_satisfied": false,
+    "lambda": [
+      205.30743261965938,
+      0.0,
+      0.0
+    ],
+    "mu": [
+      0.0,
+      0.11586946076229765,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "nu": [
+      -62.767232330290724,
+      -98.65959636662703,
+      -101.30703157263736,
+      -149.9102726796965,
+      -21.188885961369543
+    ]
+  },
+  "duality_certificate": {
+    "dual_lower_bound_eur_month": 183.40867861881028,
+    "r_dual": [
+      [
+        3.2127655738679377,
+        1.056062714150893,
+        1.005931816154318
+      ],
+      [
+        3.8454586415041034,
+        1.1019004032988815,
+        1.0115667830261588
+      ],
+      [
+        5.208910514012057,
+        1.2126091171960929,
+        1.0283784605291293
+      ],
+      [
+        5.564799768192748,
+        1.4475729805771238,
+        1.0775436573383748
+      ],
+      [
+        5.564799768192748,
+        3.7163140351466866,
+        1.948541904436407
+      ]
+    ],
+    "primal_cost_eur_month": 183.4086791967972,
+    "abs_duality_gap_eur": 5.77986924099605e-07,
+    "rel_duality_gap": 3.1513608114446207e-09,
+    "globally_optimal_certified": true
+  },
+  "shadow_price_finite_differences": [
+    {
+      "parameter": "S_1 (T1)",
+      "type": "capacity",
+      "unit": "EUR/(TB*mes)",
+      "delta": 0.001,
+      "kkt_multiplier": 205.30738521247952,
+      "finite_diff": 205.3078442639844,
+      "abs_error": 0.00045905150489033986,
+      "rel_error_pct": 0.00022359230010905455
+    },
+    {
+      "parameter": "S_2 (T2)",
+      "type": "capacity",
+      "unit": "EUR/(TB*mes)",
+      "delta": 0.001,
+      "kkt_multiplier": 0.0,
+      "finite_diff": 0.00045624014433087723,
+      "abs_error": 0.00045624014433087723,
+      "rel_error_pct": 0.0
+    },
+    {
+      "parameter": "S_3 (T3)",
+      "type": "capacity",
+      "unit": "EUR/(TB*mes)",
+      "delta": 0.001,
+      "kkt_multiplier": 0.0,
+      "finite_diff": 0.00045624014433087723,
+      "abs_error": 0.00045624014433087723,
+      "rel_error_pct": 0.0
+    },
+    {
+      "parameter": "T_1 (P1)",
+      "type": "sla_latency",
+      "unit": "EUR/(s*mes)",
+      "delta": 0.01,
+      "kkt_multiplier": 0.0,
+      "finite_diff": 4.562401443308772e-05,
+      "abs_error": 4.562401443308772e-05,
+      "rel_error_pct": 0.0
+    },
+    {
+      "parameter": "T_2 (P2)",
+      "type": "sla_latency",
+      "unit": "EUR/(s*mes)",
+      "delta": 0.01,
+      "kkt_multiplier": 0.1158691925754586,
+      "finite_diff": 0.11530581082865865,
+      "abs_error": 0.000563381746799943,
+      "rel_error_pct": 0.4862222082311021
+    },
+    {
+      "parameter": "T_3 (P3)",
+      "type": "sla_latency",
+      "unit": "EUR/(s*mes)",
+      "delta": 0.01,
+      "kkt_multiplier": 0.0,
+      "finite_diff": 4.562401443308772e-05,
+      "abs_error": 4.562401443308772e-05,
+      "rel_error_pct": 0.0
+    },
+    {
+      "parameter": "T_4 (P4)",
+      "type": "sla_latency",
+      "unit": "EUR/(s*mes)",
+      "delta": 0.01,
+      "kkt_multiplier": 0.0,
+      "finite_diff": 4.562401443308772e-05,
+      "abs_error": 4.562401443308772e-05,
+      "rel_error_pct": 0.0
+    },
+    {
+      "parameter": "T_5 (P5)",
+      "type": "sla_latency",
+      "unit": "EUR/(s*mes)",
+      "delta": 0.01,
+      "kkt_multiplier": 0.0,
+      "finite_diff": 4.562401443308772e-05,
+      "abs_error": 4.562401443308772e-05,
+      "rel_error_pct": 0.0
+    }
+  ],
+  "solver_comparison": [
+    {
+      "solver": "SLSQP",
+      "best_cost_eur_month": 183.40867873205897,
+      "worst_cost_eur_month": 184.59092710804498,
+      "mean_cost_eur_month": 183.6451284127494,
+      "std_cost_eur_month": 0.47289934742378825,
+      "global_hits": "8/10",
+      "success_runs": "10/10",
+      "best_nit": 27,
+      "mean_nit": 27.2,
+      "best_time_ms": 9.723600000143051,
+      "mean_time_ms": 10.072899996885099,
+      "total_time_ms": 100.72899996885099,
+      "max_primal_viol": 5.2092996583041895e-11,
+      "max_kkt_stationarity": 0.00014463996974001248
+    },
+    {
+      "solver": "trust-constr",
+      "best_cost_eur_month": 183.4086791967972,
+      "worst_cost_eur_month": 183.4086816963689,
+      "mean_cost_eur_month": 183.40867987238312,
+      "std_cost_eur_month": 8.618301425881115e-07,
+      "global_hits": "10/10",
+      "success_runs": "10/10",
+      "best_nit": 98,
+      "mean_nit": 88.4,
+      "best_time_ms": 249.32319999788888,
+      "mean_time_ms": 233.54074000089895,
+      "total_time_ms": 2335.4074000089895,
+      "max_primal_viol": 0.0,
+      "max_kkt_stationarity": 6.703990589329578e-07
+    },
+    {
+      "solver": "AL-PGD",
+      "best_cost_eur_month": 183.4086786652204,
+      "worst_cost_eur_month": 192.00722295635865,
+      "mean_cost_eur_month": 185.7796975099584,
+      "std_cost_eur_month": 3.192785495691876,
+      "global_hits": "4/10",
+      "success_runs": "10/10",
+      "best_nit": 369,
+      "mean_nit": 349.7,
+      "best_time_ms": 121.03919999208301,
+      "mean_time_ms": 116.80017999606207,
+      "total_time_ms": 1168.0017999606207,
+      "max_primal_viol": 4.5938932657918485e-09,
+      "max_kkt_stationarity": 3.9203193935577474e-07
+    }
+  ]
+}
