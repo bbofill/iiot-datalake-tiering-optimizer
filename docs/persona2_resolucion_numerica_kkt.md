@@ -7,7 +7,7 @@
 
 ## 1. Implementación del Modelo en `scipy.optimize` y Escalado Numérico
 
-A partir de los parámetros calibrados exportados por la Persona 1 en [`config_params.py`](../config_params.py) ($N = 5$ particiones, $M = 3$ capas, $\alpha = 0.166600$, $\beta = 0.092322$, $r_{\max} = 5.564800$), se implementó la clase `DataLakeOptimizationModel` en [`src/model.py`](../src/model.py) sobre el vector de decisión $z = (\operatorname{vec}(x), \operatorname{vec}(r)) \in \mathbb{R}^{30}$, sujeto a los límites $x_{ij} \in [0, 1]$ y $r_{ij} \in [1, r_{\max}]$.
+A partir de los parámetros calibrados exportados por la Persona 1 en [`config_params.py`](../config_params.py) ($N = 5$ particiones, $M = 3$ capas, $\alpha = 0.166600$, $\beta = 0.092322$, $r_{\max} = 5.564800$), se implementó la clase `DataLakeOptimizationModel` en [`src/model.py`](../src/model.py) sobre el vector de decisión $z = (\mathrm{vec}(x), \mathrm{vec}(r)) \in \mathbb{R}^{30}$, sujeto a los límites $x_{ij} \in [0, 1]$ y $r_{ij} \in [1, r_{\max}]$.
 
 Para evitar errores de aproximación por diferencias finitas y garantizar convergencia de segundo orden:
 
@@ -44,7 +44,7 @@ La tabla siguiente recoge el comportamiento de `SLSQP` y `trust-constr` sobre la
 
 El óptimo global alcanzado presenta un **coste mensual total de $C^* = 183.4087\text{ €/mes}$**, desglosado en:
 - **Coste de almacenamiento físico**: **$37.0443\text{ €/mes}$** ($20.20\%$ de la factura).
-- **Coste de acceso y CPU de descompressión**: **$146.3644\text{ €/mes}$** ($79.80\%$ de la factura).
+- **Coste de acceso y CPU de descompresión**: **$146.3644\text{ €/mes}$** ($79.80\%$ de la factura).
 
 ### 3.1 Reparto Óptimo y Proyección al Catálogo Discreto de Códecs
 
@@ -141,7 +141,7 @@ La comparativa sobre los mismos 10 arranques iniciales se resume a continuación
 | **Ejecuciones factibles** | `10 / 10` | `10 / 10` | `10 / 10` |
 | **Iteraciones (mejor / media)** | `27` / **`27.2`** | `98` / `88.4` | `369` / `349.7` |
 | **Tiempo por arranque (mejor / media)** | `9.72 ms` / **`10.07 ms`** | `249.32 ms` / `233.54 ms` | `121.04 ms` / `116.80 ms` |
-| **Tiempo total 10 arranques** | **`100.73 ms`** | `2\,335.41 ms` | `1\,168.00 ms` |
+| **Tiempo total 10 arranques** | **`100.73 ms`** | `2335.41 ms` | `1168.00 ms` |
 | **Máx. violación primal (mejor)** | `5.21e-11` | **`0.00e+00`** | `4.59e-09` |
 | **Máx. residuo estacionariedad KKT** | `1.45e-04` | `6.70e-07` | **`3.92e-07`** |
 
