@@ -1,5 +1,15 @@
-"""Persona 2: Numerical Optimization, KKT Validation, and Projected Gradient Descent."""
+"""Numerical Optimization, KKT Validation, Baselines, and Sensitivity Analysis."""
 
+from src.experiments import (
+    evaluate_baselines,
+    find_exact_s1_feasibility_threshold,
+    run_joint_s1_tau_grid,
+    run_s1_capacity_sweep,
+    run_sla_global_sweep,
+    run_t2_sla_sweep,
+    solve_discrete_parquet_milp,
+    solve_fixed_compression_lp,
+)
 from src.kkt import (
     compute_dual_lower_bound,
     extract_and_verify_kkt,
@@ -20,13 +30,21 @@ from src.solvers import (
 __all__ = [
     "DataLakeOptimizationModel",
     "compute_dual_lower_bound",
+    "evaluate_baselines",
     "extract_and_verify_kkt",
     "extract_multipliers_from_solution",
+    "find_exact_s1_feasibility_threshold",
     "generate_multistart_points",
     "optimal_r_from_duals",
     "project_simplex_rows",
+    "run_joint_s1_tau_grid",
     "run_multistart_solver",
+    "run_s1_capacity_sweep",
+    "run_sla_global_sweep",
+    "run_t2_sla_sweep",
     "solve_datalake_optimization",
+    "solve_discrete_parquet_milp",
+    "solve_fixed_compression_lp",
     "solve_pgd",
     "solve_pgd_multistart",
     "solve_slsqp",

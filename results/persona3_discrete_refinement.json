@@ -1,0 +1,325 @@
+{
+  "continuous_optimum_eur_month": 183.4086791967972,
+  "persona2_naive_nearest_projection": {
+    "r_discrete": [
+      [
+        3.362515558863086,
+        3.362515558863086,
+        2.3809128885612485
+      ],
+      [
+        4.3158208835220275,
+        2.7075956711460134,
+        2.7075956711460134
+      ],
+      [
+        5.20938140372892,
+        1.0,
+        3.362515558863086
+      ],
+      [
+        5.564799768192748,
+        1.0,
+        2.3809128885612485
+      ],
+      [
+        3.362515558863086,
+        3.362515558863086,
+        2.3809128885612485
+      ]
+    ],
+    "total_cost_eur_month": 192.83048353897752,
+    "storage_cost_eur_month": 35.8097340489829,
+    "access_cost_eur_month": 157.0207494899946,
+    "cost_delta_eur_month": 9.421804342180309,
+    "cost_delta_pct": 5.137054791213413,
+    "max_capacity_violation_TB": 0.0,
+    "max_sla_violation_s": 5.351061830805548,
+    "feasible_within_1e-2": false
+  },
+  "persona3_sla_safe_milp_all22": {
+    "feasible": true,
+    "pareto_filter": "none",
+    "n_codecs_candidate": 22,
+    "codec_grid": [
+      [
+        "LZ4",
+        "-",
+        "-"
+      ],
+      [
+        "ZSTD_1",
+        "-",
+        "-"
+      ],
+      [
+        "ZSTD_16",
+        "-",
+        "-"
+      ],
+      [
+        "ZSTD_19",
+        "NONE",
+        "-"
+      ],
+      [
+        "-",
+        "-",
+        "SNAPPY"
+      ]
+    ],
+    "active_allocations": [
+      {
+        "partition_id": "P1",
+        "tier_id": "T1",
+        "x_ij": 1.0,
+        "raw_TB": 0.5,
+        "compressed_TB": 0.1846656815595996,
+        "codec": "LZ4",
+        "ratio": 2.7075956711460134
+      },
+      {
+        "partition_id": "P2",
+        "tier_id": "T1",
+        "x_ij": 1.0,
+        "raw_TB": 1.0,
+        "compressed_TB": 0.29739639341270857,
+        "codec": "ZSTD_1",
+        "ratio": 3.362515558863086
+      },
+      {
+        "partition_id": "P3",
+        "tier_id": "T1",
+        "x_ij": 1.0,
+        "raw_TB": 1.5,
+        "compressed_TB": 0.2841988168189419,
+        "codec": "ZSTD_16",
+        "ratio": 5.277995231611481
+      },
+      {
+        "partition_id": "P4",
+        "tier_id": "T1",
+        "x_ij": 0.8045570962720604,
+        "raw_TB": 2.413671288816181,
+        "compressed_TB": 0.43373910820874995,
+        "codec": "ZSTD_19",
+        "ratio": 5.564799768192748
+      },
+      {
+        "partition_id": "P4",
+        "tier_id": "T2",
+        "x_ij": 0.1954429037279396,
+        "raw_TB": 0.5863287111838188,
+        "compressed_TB": 0.5863287111838188,
+        "codec": "NONE",
+        "ratio": 1.0
+      },
+      {
+        "partition_id": "P5",
+        "tier_id": "T3",
+        "x_ij": 1.0,
+        "raw_TB": 4.0,
+        "compressed_TB": 1.6800278662933958,
+        "codec": "SNAPPY",
+        "ratio": 2.3809128885612485
+      }
+    ],
+    "model_cost_eur_month": 189.50401559569093,
+    "storage_cost_eur_month": 40.977209208453964,
+    "access_cost_eur_month": 148.52680638723697,
+    "empirical_pyarrow_cost_eur_month": 228.6182082819063,
+    "max_capacity_violation_TB": 0.0,
+    "max_sla_violation_s": 0.0,
+    "empirical_max_sla_violation_s": 36.43491765680152
+  },
+  "persona3_sla_safe_milp_pareto_union11": {
+    "feasible": true,
+    "pareto_filter": "union",
+    "n_codecs_candidate": 11,
+    "codec_grid": [
+      [
+        "LZ4",
+        "-",
+        "-"
+      ],
+      [
+        "LZ4",
+        "-",
+        "-"
+      ],
+      [
+        "ZSTD_16",
+        "-",
+        "-"
+      ],
+      [
+        "ZSTD_19",
+        "NONE",
+        "-"
+      ],
+      [
+        "-",
+        "-",
+        "LZ4"
+      ]
+    ],
+    "active_allocations": [
+      {
+        "partition_id": "P1",
+        "tier_id": "T1",
+        "x_ij": 1.0,
+        "raw_TB": 0.5,
+        "compressed_TB": 0.1846656815595996,
+        "codec": "LZ4",
+        "ratio": 2.7075956711460134
+      },
+      {
+        "partition_id": "P2",
+        "tier_id": "T1",
+        "x_ij": 1.0,
+        "raw_TB": 1.0,
+        "compressed_TB": 0.3693313631191992,
+        "codec": "LZ4",
+        "ratio": 2.7075956711460134
+      },
+      {
+        "partition_id": "P3",
+        "tier_id": "T1",
+        "x_ij": 1.0,
+        "raw_TB": 1.5,
+        "compressed_TB": 0.2841988168189419,
+        "codec": "ZSTD_16",
+        "ratio": 5.277995231611481
+      },
+      {
+        "partition_id": "P4",
+        "tier_id": "T1",
+        "x_ij": 0.6711225286895166,
+        "raw_TB": 2.01336758606855,
+        "compressed_TB": 0.36180413850225934,
+        "codec": "ZSTD_19",
+        "ratio": 5.564799768192748
+      },
+      {
+        "partition_id": "P4",
+        "tier_id": "T2",
+        "x_ij": 0.3288774713104834,
+        "raw_TB": 0.9866324139314502,
+        "compressed_TB": 0.9866324139314502,
+        "codec": "NONE",
+        "ratio": 1.0
+      },
+      {
+        "partition_id": "P5",
+        "tier_id": "T3",
+        "x_ij": 1.0,
+        "raw_TB": 4.0,
+        "compressed_TB": 1.4773254524767967,
+        "codec": "LZ4",
+        "ratio": 2.7075956711460134
+      }
+    ],
+    "model_cost_eur_month": 201.5660946526658,
+    "storage_cost_eur_month": 45.251276803059596,
+    "access_cost_eur_month": 156.31481784960621,
+    "empirical_pyarrow_cost_eur_month": 203.9720765422282,
+    "max_capacity_violation_TB": 0.0,
+    "max_sla_violation_s": 0.0,
+    "empirical_max_sla_violation_s": 0.0
+  },
+  "persona3_sla_safe_milp_pareto_strict5": {
+    "feasible": true,
+    "pareto_filter": "strict",
+    "n_codecs_candidate": 5,
+    "codec_grid": [
+      [
+        "LZ4",
+        "-",
+        "-"
+      ],
+      [
+        "LZ4",
+        "-",
+        "-"
+      ],
+      [
+        "ZSTD_11",
+        "-",
+        "-"
+      ],
+      [
+        "ZSTD_19",
+        "NONE",
+        "-"
+      ],
+      [
+        "-",
+        "-",
+        "LZ4"
+      ]
+    ],
+    "active_allocations": [
+      {
+        "partition_id": "P1",
+        "tier_id": "T1",
+        "x_ij": 1.0,
+        "raw_TB": 0.5,
+        "compressed_TB": 0.1846656815595996,
+        "codec": "LZ4",
+        "ratio": 2.7075956711460134
+      },
+      {
+        "partition_id": "P2",
+        "tier_id": "T1",
+        "x_ij": 1.0,
+        "raw_TB": 1.0,
+        "compressed_TB": 0.3693313631191992,
+        "codec": "LZ4",
+        "ratio": 2.7075956711460134
+      },
+      {
+        "partition_id": "P3",
+        "tier_id": "T1",
+        "x_ij": 1.0,
+        "raw_TB": 1.5,
+        "compressed_TB": 0.2868794664977823,
+        "codec": "ZSTD_11",
+        "ratio": 5.228676762097909
+      },
+      {
+        "partition_id": "P4",
+        "tier_id": "T1",
+        "x_ij": 0.6661501024523776,
+        "raw_TB": 1.9984503073571327,
+        "compressed_TB": 0.35912348882341893,
+        "codec": "ZSTD_19",
+        "ratio": 5.564799768192748
+      },
+      {
+        "partition_id": "P4",
+        "tier_id": "T2",
+        "x_ij": 0.3338498975476224,
+        "raw_TB": 1.0015496926428673,
+        "compressed_TB": 1.0015496926428673,
+        "codec": "NONE",
+        "ratio": 1.0
+      },
+      {
+        "partition_id": "P5",
+        "tier_id": "T3",
+        "x_ij": 1.0,
+        "raw_TB": 4.0,
+        "compressed_TB": 1.4773254524767967,
+        "codec": "LZ4",
+        "ratio": 2.7075956711460134
+      }
+    ],
+    "model_cost_eur_month": 201.58679351926207,
+    "storage_cost_eur_month": 45.43774278695231,
+    "access_cost_eur_month": 156.14905073230977,
+    "empirical_pyarrow_cost_eur_month": 193.03707770544435,
+    "max_capacity_violation_TB": 0.0,
+    "max_sla_violation_s": 0.0,
+    "empirical_max_sla_violation_s": 0.0
+  }
+}
