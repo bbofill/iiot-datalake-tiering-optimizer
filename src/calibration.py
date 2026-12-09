@@ -1,4 +1,4 @@
-"""Persona 1: System Parameters, NASA CMAPSS Scaling, and PyArrow Calibration.
+"""Stage 1: System Parameters, NASA CMAPSS Scaling, and PyArrow Parquet Calibration.
 
 Generates:
 - results/sensor_analysis.csv
@@ -11,15 +11,20 @@ Generates:
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
 
 # Configure Matplotlib cache directory before importing pyplot
-os.environ.setdefault("MPLCONFIGDIR", "/tmp/mplconfig")
+os.environ.setdefault("MPLCONFIGDIR", str(Path(tempfile.gettempdir()) / "mplconfig"))
 
+import matplotlib
+
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -27,9 +32,9 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from scipy.optimize import curve_fit
 
-BASE_DIR = Path(__file__).resolve().parent
-DATA_PATH = BASE_DIR / "CMAPSSData" / "train_FD001.txt"
-RESULTS_DIR = BASE_DIR / "results"
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DATA_PATH = REPO_ROOT / "CMAPSSData" / "train_FD001.txt"
+RESULTS_DIR = REPO_ROOT / "results"
 SAMPLES_DIR = RESULTS_DIR / "parquet_samples"
 FIGURES_DIR = RESULTS_DIR / "figures"
 
@@ -609,7 +614,7 @@ def export_config(
     bench_df: pd.DataFrame,
     base_dir: Path,
 ) -> None:
-    """Export clean config_params.json and importable config_params.py for Persona 2."""
+    """Export clean config_params.json and importable config_params.py."""
     codec_lookup = [
         {
             "label": str(row["label"]),
@@ -636,7 +641,7 @@ def export_config(
     json_path = base_dir / "config_params.json"
     json_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    py_content = '''"""Calibrated configuration parameters exported by Persona 1 for Persona 2."""
+    py_content = '''"""Calibrated system and empirical Parquet parameters for the Cloud Data Lake model."""
 
 from __future__ import annotations
 
@@ -711,64 +716,109 @@ def project_r_to_codec(r_val: float) -> dict[str, Any]:
     (base_dir / "config_params.py").write_text(py_content, encoding="utf-8")
 
 
-def main() -> None:
+def run_calibration(live_benchmark: bool = False, verbose: bool = True) -> dict[str, Any]:
+    """Execute Stage 1 calibration pipeline.
+
+    Parameters
+    ----------
+    live_benchmark : bool
+        If True (or if ``results/parquet_benchmark.csv`` does not exist), run a fresh
+        22-codec PyArrow disk read/write timing benchmark. If False, fit deterministically
+        from the persisted benchmark table so downstream optimization numbers remain
+        bit-for-bit reproducible across hardware runs.
+    verbose : bool
+        If True, print summary diagnostics to stdout.
+    """
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     SAMPLES_DIR.mkdir(parents=True, exist_ok=True)
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
     params = get_system_parameters()
     df_raw, sensor_df, scaling_info = load_and_analyze_cmapss(DATA_PATH, RESULTS_DIR, params)
-    df_scaled, part_profile_df = generate_scaled_partition_samples(df_raw, sensor_df, params, n_rep=5, seed=42)
-    bench_df, lifetime_reads = run_parquet_benchmark(
-        df_scaled, params, SAMPLES_DIR, RESULTS_DIR, n_reads=7, lifetime_reads=100.0
+    df_scaled, part_profile_df = generate_scaled_partition_samples(
+        df_raw, sensor_df, params, n_rep=5, seed=42
     )
+
+    bench_csv = RESULTS_DIR / "parquet_benchmark.csv"
+    lifetime_reads = 100.0
+    if live_benchmark or not bench_csv.exists():
+        bench_df, lifetime_reads = run_parquet_benchmark(
+            df_scaled, params, SAMPLES_DIR, RESULTS_DIR, n_reads=7, lifetime_reads=lifetime_reads
+        )
+        bench_mode = "live PyArrow disk benchmark"
+    else:
+        bench_df = pd.read_csv(bench_csv)
+        bench_df["is_pareto_cpu"] = _mark_pareto_frontier(bench_df, "rel_cpu_cost")
+        bench_df["is_pareto_read"] = _mark_pareto_frontier(bench_df, "rel_read_time")
+        bench_mode = "persisted benchmark table (deterministic)"
+
     calibration = calibrate_alpha_beta(bench_df, params, lifetime_reads)
-
     generate_figures(sensor_df, params, bench_df, calibration, FIGURES_DIR)
-    export_config(params, calibration, bench_df, BASE_DIR)
+    export_config(params, calibration, bench_df, REPO_ROOT)
 
-    print("=== 1. NASA CMAPSS FD001 & FLEET SCALING ===")
-    print(f"Rows: {scaling_info['fd001_rows']}, Cols: {scaling_info['fd001_cols']}, Units: {scaling_info['fd001_units']}")
-    print(f"Constant sensors ({scaling_info['n_constant_sensors']}): {scaling_info['constant_sensors']}")
-    print(f"Bytes/row: {scaling_info['bytes_per_row']:.1f}, Total rows for 10 TB/month: {scaling_info['total_rows_month']:.3e}")
-    print(f"Rows/turbine/month: {scaling_info['rows_per_turbine_month']:.3e} (~{scaling_info['sampling_hz_per_turbine']:.2f} Hz)")
-    print("\n=== 2. SCALED BENCHMARK SAMPLE & PARTITIONS ===")
-    print(f"Scaled sample shape: {df_scaled.shape}")
-    print(part_profile_df.to_string(index=False))
+    if verbose:
+        print(f"=== Stage 1: Data Scaling & Empirical Parquet Calibration ({bench_mode}) ===")
+        print(
+            f"Rows: {scaling_info['fd001_rows']}, Cols: {scaling_info['fd001_cols']}, "
+            f"Units: {scaling_info['fd001_units']}"
+        )
+        print(
+            f"Constant sensors ({scaling_info['n_constant_sensors']}): "
+            f"{scaling_info['constant_sensors']}"
+        )
+        print(
+            f"Bytes/row: {scaling_info['bytes_per_row']:.1f}, "
+            f"Total rows for 10 TB/month: {scaling_info['total_rows_month']:.3e}"
+        )
+        print(
+            f"Rows/turbine/month: {scaling_info['rows_per_turbine_month']:.3e} "
+            f"(~{scaling_info['sampling_hz_per_turbine']:.2f} Hz)"
+        )
+        print("\nScaled benchmark sample & partitions:")
+        print(f"Scaled sample shape: {df_scaled.shape}")
+        print(part_profile_df.to_string(index=False))
 
-    print("\n=== 3. APACHE PARQUET BENCHMARK (22 CONFIGS) ===")
-    cols_show = [
-        "label",
-        "size_mb",
-        "compression_ratio",
-        "write_cpu_ms",
-        "read_wall_ms",
-        "rel_cpu_cost",
-        "rel_read_time",
-        "is_pareto_cpu",
-        "is_pareto_read",
-    ]
-    print(bench_df[cols_show].to_string(index=False))
+        print("\nEmpirical calibration (curve_fit on Pareto frontier):")
+        print(
+            f"  alpha = {calibration['alpha']:.6f} +/- {calibration['alpha_se']:.6f} "
+            f"(R2={calibration['alpha_r2']:.4f}, RMSE={calibration['alpha_rmse']:.4f}, n={calibration['pareto_cpu_count']})"
+        )
+        print(
+            f"  beta  = {calibration['beta']:.6f} +/- {calibration['beta_se']:.6f} "
+            f"(R2={calibration['beta_r2']:.4f}, RMSE={calibration['beta_rmse']:.4f}, n={calibration['pareto_read_count']})"
+        )
+        print(
+            f"  r_max = {calibration['r_max']:.4f}, "
+            f"lifetime_reads = {calibration['lifetime_reads_amortization']:.0f}"
+        )
 
-    print("\n=== 4. EMPIRICAL CALIBRATION (curve_fit on Pareto frontier) ===")
-    print(
-        f"alpha = {calibration['alpha']:.6f} +/- {calibration['alpha_se']:.6f} "
-        f"(R2={calibration['alpha_r2']:.4f}, RMSE={calibration['alpha_rmse']:.4f}, n={calibration['pareto_cpu_count']})"
+        feas = calibration["feasibility"]
+        print("\nTheoretical feasibility checks:")
+        print(
+            f"  Global capacity: sum(S)={feas['total_capacity_TB']:.2f} TB >= "
+            f"sum(D)/r_max={feas['min_compressed_volume_TB']:.2f} TB -> {feas['capacity_feasible']}"
+        )
+        print(f"  All partition SLAs strictly feasible: {feas['all_sla_feasible']}")
+
+    return {
+        "params": params,
+        "scaling_info": scaling_info,
+        "calibration": calibration,
+        "benchmark_mode": bench_mode,
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Stage 1: NASA CMAPSS scaling and Apache Parquet empirical calibration."
     )
-    print(
-        f"beta  = {calibration['beta']:.6f} +/- {calibration['beta_se']:.6f} "
-        f"(R2={calibration['beta_r2']:.4f}, RMSE={calibration['beta_rmse']:.4f}, n={calibration['pareto_read_count']})"
+    parser.add_argument(
+        "--live-benchmark",
+        action="store_true",
+        help="Run a fresh 22-codec PyArrow disk read/write benchmark instead of fitting persisted timings.",
     )
-    print(
-        f"All-22 reference: alpha_all={calibration['alpha_all22']:.6f} (R2={calibration['alpha_all22_r2']:.4f}), "
-        f"beta_all={calibration['beta_all22']:.6f} (R2={calibration['beta_all22_r2']:.4f})"
-    )
-    print(f"r_max = {calibration['r_max']:.4f}, lifetime_reads = {calibration['lifetime_reads_amortization']:.0f}")
-
-    feas = calibration["feasibility"]
-    print("\n=== 5. SECTION 8.1 FEASIBILITY CHECKS ===")
-    print(f"Global capacity: sum(S)={feas['total_capacity_TB']:.2f} TB >= sum(D)/r_max={feas['min_compressed_volume_TB']:.2f} TB -> {feas['capacity_feasible']}")
-    print(f"All partition SLAs strictly feasible: {feas['all_sla_feasible']}")
+    args = parser.parse_args()
+    run_calibration(live_benchmark=args.live_benchmark, verbose=True)
 
 
 if __name__ == "__main__":

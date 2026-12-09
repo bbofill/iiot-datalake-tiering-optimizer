@@ -1,5 +1,11 @@
-"""Numerical Optimization, KKT Validation, Baselines, and Sensitivity Analysis."""
+"""Cloud Data Lake IIoT Tiering & Parquet Compression Optimization Package."""
 
+from src.calibration import (
+    calibrate_alpha_beta,
+    get_system_parameters,
+    load_and_analyze_cmapss,
+    run_calibration,
+)
 from src.experiments import (
     evaluate_baselines,
     find_exact_s1_feasibility_threshold,
@@ -29,14 +35,18 @@ from src.solvers import (
 
 __all__ = [
     "DataLakeOptimizationModel",
+    "calibrate_alpha_beta",
     "compute_dual_lower_bound",
     "evaluate_baselines",
     "extract_and_verify_kkt",
     "extract_multipliers_from_solution",
     "find_exact_s1_feasibility_threshold",
     "generate_multistart_points",
+    "get_system_parameters",
+    "load_and_analyze_cmapss",
     "optimal_r_from_duals",
     "project_simplex_rows",
+    "run_calibration",
     "run_joint_s1_tau_grid",
     "run_multistart_solver",
     "run_s1_capacity_sweep",

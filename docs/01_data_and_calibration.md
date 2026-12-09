@@ -1,7 +1,7 @@
 # Implementación de Datos y Calibrado Empírico
 
-> **Entregable de la Persona 1** (relevo hacia Persona 2 para optimización numérica y Persona 4 para integración en el Informe Final).  
-> Script reproducible: [`persona1_data_calibration.py`](../persona1_data_calibration.py) · Configuración exportada: [`config_params.py`](../config_params.py) / [`config_params.json`](../config_params.json).
+> **Módulo 1 · Datos, Escalado Sintético y Calibrado Empírico Apache Parquet**  
+> Script reproducible: [`src/calibration.py`](../src/calibration.py) · Configuración exportada: [`config_params.py`](../config_params.py) / [`config_params.json`](../config_params.json).
 
 ---
 
@@ -91,9 +91,9 @@ El modelo de optimización emplea las funciones de penalización cuadráticas $1
 
 ---
 
-## 5. Uso para la Persona 2 (Optimización Numérica)
+## 5. Interfaz de Configuración Exportada (`config_params`)
 
-Todos los parámetros calibrados y la tabla discreta de proyección de códecs quedan listos para importarse directamente desde [`config_params.py`](../config_params.py):
+Todos los parámetros calibrados y la tabla discreta de proyección de códecs quedan disponibles para el motor de optimización y análisis de sensibilidad a través de [`config_params.py`](../config_params.py):
 
 ```python
 import config_params as cp

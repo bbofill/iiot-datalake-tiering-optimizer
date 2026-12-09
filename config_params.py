@@ -1,4 +1,4 @@
-"""Calibrated configuration parameters exported by Persona 1 for Persona 2."""
+"""Calibrated system and empirical Parquet parameters for the Cloud Data Lake model."""
 
 from __future__ import annotations
 

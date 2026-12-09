@@ -1,6 +1,6 @@
 {
-  "continuous_optimum_eur_month": 183.4086791967972,
-  "persona2_naive_nearest_projection": {
+  "continuous_optimum_eur_month": 183.4086792862214,
+  "naive_nearest_projection": {
     "r_discrete": [
       [
         3.362515558863086,
@@ -14,8 +14,8 @@
       ],
       [
         5.20938140372892,
-        1.0,
-        3.362515558863086
+        2.3809128885612485,
+        2.7075956711460134
       ],
       [
         5.564799768192748,
@@ -23,21 +23,21 @@
         2.3809128885612485
       ],
       [
-        3.362515558863086,
+        2.7075956711460134,
         3.362515558863086,
         2.3809128885612485
       ]
     ],
-    "total_cost_eur_month": 192.83048353897752,
-    "storage_cost_eur_month": 35.8097340489829,
-    "access_cost_eur_month": 157.0207494899946,
-    "cost_delta_eur_month": 9.421804342180309,
-    "cost_delta_pct": 5.137054791213413,
+    "total_cost_eur_month": 192.83048256237723,
+    "storage_cost_eur_month": 35.80973383305247,
+    "access_cost_eur_month": 157.02074872932477,
+    "cost_delta_eur_month": 9.421803276155828,
+    "cost_delta_pct": 5.137054207479723,
     "max_capacity_violation_TB": 0.0,
-    "max_sla_violation_s": 5.351061830805548,
+    "max_sla_violation_s": 5.351061824634414,
     "feasible_within_1e-2": false
   },
-  "persona3_sla_safe_milp_all22": {
+  "sla_safe_milp_all22": {
     "feasible": true,
     "pareto_filter": "none",
     "n_codecs_candidate": 22,
@@ -132,7 +132,7 @@
     "max_sla_violation_s": 0.0,
     "empirical_max_sla_violation_s": 36.43491765680152
   },
-  "persona3_sla_safe_milp_pareto_union11": {
+  "sla_safe_milp_pareto_union11": {
     "feasible": true,
     "pareto_filter": "union",
     "n_codecs_candidate": 11,
@@ -227,7 +227,7 @@
     "max_sla_violation_s": 0.0,
     "empirical_max_sla_violation_s": 0.0
   },
-  "persona3_sla_safe_milp_pareto_strict5": {
+  "sla_safe_milp_pareto_strict5": {
     "feasible": true,
     "pareto_filter": "strict",
     "n_codecs_candidate": 5,

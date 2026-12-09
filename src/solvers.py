@@ -261,7 +261,7 @@ def solve_datalake_optimization(
     method: str = "both",
     verify_kkt: bool = True,
 ) -> dict[str, Any]:
-    """High-level optimization entry point designed for Persona 3 sensitivity sweeps.
+    """High-level multi-start NLP optimization entry point with KKT and duality verification.
 
     Parameters
     ----------

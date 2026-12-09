@@ -1,4 +1,4 @@
-"""Persona 3: Baseline scenarios, SLA-aware discrete Parquet refinement, and sensitivity sweeps."""
+"""Baseline scenarios, SLA-aware discrete Parquet MILP refinement, and sensitivity sweeps."""
 
 from __future__ import annotations
 
@@ -94,7 +94,7 @@ def solve_discrete_parquet_milp(
 ) -> dict[str, Any]:
     """Solve an exact MILP selecting 1 real Apache Parquet codec per (i, j) while respecting SLAs.
 
-    Addresses the naive nearest-codec projection SLA violation identified by Persona 2
+    Eliminates the SLA boundary violation produced by naive nearest-codec rounding
     (+5.35 s violation on P2 when rounding r_{2,1}^*=3.85 up to ZSTD_2 r=4.32).
 
     Parameters
@@ -415,21 +415,21 @@ def evaluate_baselines(
                 lp_res["r"],
             )
 
-    # P2 Naive nearest-codec discrete projection
+    # Naive nearest-codec discrete projection
     r_naive = np.asarray(
         model.evaluate_solution(x_star, r_star)["discrete_projection"]["r_discrete"],
         dtype=float,
     )
     _record(
         "OPT_DISC_NAIVE",
-        "Proyección discreta ingenua (Persona 2)",
+        "Proyección discreta ingenua (redondeo cercano)",
         "Refinamiento Parquet",
         "Redondeo al códec más cercano sin reajustar fronteras SLA (viola SLA P2 en +5.35 s).",
         x_star,
         r_naive,
     )
 
-    # P3 Refinement A: SLA-safe MILP discrete projection across all 22 codecs
+    # Refinement A: SLA-safe MILP discrete projection across all 22 codecs
     milp_all = solve_discrete_parquet_milp(model, pareto_filter="none")
     if milp_all["feasible"]:
         _record(
@@ -441,7 +441,7 @@ def evaluate_baselines(
             milp_all["r"],
         )
 
-    # P3 Refinement B: SLA-safe MILP restricted to strictly Pareto-efficient codecs
+    # Refinement B: SLA-safe MILP restricted to strictly Pareto-efficient codecs
     milp_pareto = solve_discrete_parquet_milp(model, pareto_filter="strict")
     if milp_pareto["feasible"]:
         _record(

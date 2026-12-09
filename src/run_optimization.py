@@ -1,11 +1,11 @@
-"""Persona 2 main reproducible script: Multi-start solvers, KKT validation, and AL-PGD.
+"""Stage 2: Multi-start biconvex NLP optimization, KKT validation, and AL-PGD benchmark.
 
 Generates:
-- results/persona2_optimal_solution.json
-- results/persona2_multistart_runs.csv
-- results/persona2_solver_comparison.csv
-- results/persona2_optimal_allocation.csv
-- results/persona2_kkt_multipliers.csv
+- results/optimal_solution.json
+- results/multistart_runs.csv
+- results/solver_comparison.csv
+- results/optimal_allocation.csv
+- results/kkt_multipliers.csv
 - results/figures/fig3_solver_convergence_multistart.png
 - results/figures/fig4_optimal_allocation_kkt.png
 """
@@ -287,7 +287,8 @@ def _save_figures(
     plt.close(fig)
 
 
-def main() -> None:
+def run_optimization_stage(verbose: bool = True) -> dict[str, Any]:
+    """Execute Stage 2 multi-start optimization, KKT validation, and figure generation."""
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -359,7 +360,7 @@ def main() -> None:
                     "message": r["message"],
                 }
             )
-    pd.DataFrame(ms_rows).to_csv(RESULTS_DIR / "persona2_multistart_runs.csv", index=False)
+    pd.DataFrame(ms_rows).to_csv(RESULTS_DIR / "multistart_runs.csv", index=False)
 
     # Export solver summary comparison CSV
     comp_rows: list[dict[str, Any]] = []
@@ -393,7 +394,7 @@ def main() -> None:
                 ),
             }
         )
-    pd.DataFrame(comp_rows).to_csv(RESULTS_DIR / "persona2_solver_comparison.csv", index=False)
+    pd.DataFrame(comp_rows).to_csv(RESULTS_DIR / "solver_comparison.csv", index=False)
 
     # Export optimal allocation CSV (all N x M pairs)
     alloc_rows: list[dict[str, Any]] = []
@@ -417,12 +418,12 @@ def main() -> None:
                     "projected_ratio": float(codec["ratio"]),
                 }
             )
-    pd.DataFrame(alloc_rows).to_csv(RESULTS_DIR / "persona2_optimal_allocation.csv", index=False)
+    pd.DataFrame(alloc_rows).to_csv(RESULTS_DIR / "optimal_allocation.csv", index=False)
 
     # Export KKT shadow prices + finite-difference verification CSV
-    pd.DataFrame(shadow_fd).to_csv(RESULTS_DIR / "persona2_kkt_multipliers.csv", index=False)
+    pd.DataFrame(shadow_fd).to_csv(RESULTS_DIR / "kkt_multipliers.csv", index=False)
 
-    # Export master JSON for Persona 3 & Persona 4
+    # Export master JSON for downstream analysis & reporting
     payload = {
         "metadata": {
             "solver_reference": ref_run["solver"],
@@ -450,39 +451,44 @@ def main() -> None:
         "shadow_price_finite_differences": shadow_fd,
         "solver_comparison": comp_rows,
     }
-    with (RESULTS_DIR / "persona2_optimal_solution.json").open("w", encoding="utf-8") as fh:
+    with (RESULTS_DIR / "optimal_solution.json").open("w", encoding="utf-8") as fh:
         json.dump(payload, fh, indent=2, ensure_ascii=False)
 
     # Generate figures
     _save_figures(model, slsqp_agg, tc_agg, pgd_agg, best_x, best_r, evaluation, kkt_tc)
 
-    # Console summary & strict assertions
-    print("=== Persona 2: Numerical Optimization & KKT Validation ===")
-    print(f"Optimal monthly cost C*: {evaluation['total_cost_eur_month']:.6f} EUR/month")
-    print(
-        f"  Storage cost: {evaluation['storage_cost_eur_month']:.4f} EUR/month | "
-        f"Access/CPU cost: {evaluation['access_cost_eur_month']:.4f} EUR/month"
-    )
-    print(
-        f"  Discrete Parquet projection cost: "
-        f"{evaluation['discrete_projection']['total_cost_eur_month']:.4f} EUR/month "
-        f"(+{evaluation['discrete_projection']['cost_delta_pct']:.2f}%)"
-    )
-    print("\nSolver comparison (10 multi-starts):")
-    print(pd.DataFrame(comp_rows).to_string(index=False))
-    print("\nKKT verification:")
-    print(f"  KKT satisfied: {kkt_tc['kkt_satisfied']}")
-    print(f"  Max |dL/dx|: {kkt_tc['stationarity']['max_dL_dx']:.3e}")
-    print(f"  Max |dL/dr|: {kkt_tc['stationarity']['max_dL_dr']:.3e}")
-    print(f"  Max eq(10) diff: {kkt_tc['stationarity']['max_eq10_diff']:.3e}")
-    print(f"  Max primal violation: {evaluation['max_primal_violation']:.3e}")
-    print(f"  Max complementary slackness: {kkt_tc['complementary_slackness']['max_cs_overall']:.3e}")
-    print(f"  Duality gap (EUR): {duality['abs_duality_gap_eur']:.3e} (certified={duality['globally_optimal_certified']})")
-    print("\nShadow prices vs finite differences:")
-    print(pd.DataFrame(shadow_fd).to_string(index=False))
+    if verbose:
+        print("=== Stage 2: Numerical Optimization & KKT Validation ===")
+        print(f"Optimal monthly cost C*: {evaluation['total_cost_eur_month']:.6f} EUR/month")
+        print(
+            f"  Storage cost: {evaluation['storage_cost_eur_month']:.4f} EUR/month | "
+            f"Access/CPU cost: {evaluation['access_cost_eur_month']:.4f} EUR/month"
+        )
+        print(
+            f"  Discrete Parquet projection cost: "
+            f"{evaluation['discrete_projection']['total_cost_eur_month']:.4f} EUR/month "
+            f"(+{evaluation['discrete_projection']['cost_delta_pct']:.2f}%)"
+        )
+        print("\nSolver comparison (10 multi-starts):")
+        print(pd.DataFrame(comp_rows).to_string(index=False))
+        print("\nKKT verification:")
+        print(f"  KKT satisfied: {kkt_tc['kkt_satisfied']}")
+        print(f"  Max |dL/dx|: {kkt_tc['stationarity']['max_dL_dx']:.3e}")
+        print(f"  Max |dL/dr|: {kkt_tc['stationarity']['max_dL_dr']:.3e}")
+        print(f"  Max eq(10) diff: {kkt_tc['stationarity']['max_eq10_diff']:.3e}")
+        print(f"  Max primal violation: {evaluation['max_primal_violation']:.3e}")
+        print(f"  Max complementary slackness: {kkt_tc['complementary_slackness']['max_cs_overall']:.3e}")
+        print(f"  Duality gap (EUR): {duality['abs_duality_gap_eur']:.3e} (certified={duality['globally_optimal_certified']})")
+        print("\nShadow prices vs finite differences:")
+        print(pd.DataFrame(shadow_fd).to_string(index=False))
 
     assert kkt_tc["kkt_satisfied"], "KKT conditions failed!"
     assert duality["globally_optimal_certified"], "Global optimality duality check failed!"
+    return payload
+
+
+def main() -> None:
+    run_optimization_stage(verbose=True)
 
 
 if __name__ == "__main__":

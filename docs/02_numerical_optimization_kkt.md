@@ -1,13 +1,13 @@
 # Resolución Numérica, Validación KKT y Gradiente Descendente
 
-> **Entregable de la Persona 2** (relevo hacia Persona 3 para experimentación/sensibilidad y Persona 4 para integración en el Informe Final).  
-> Paquete modular: [`src/`](../src/__init__.py) · Script reproducible: [`src/persona2_run_optimization.py`](../src/persona2_run_optimization.py) · Resultados exportados: [`results/persona2_optimal_solution.json`](../results/persona2_optimal_solution.json).
+> **Módulo 2 · Optimización No Lineal Biconvexa, Certificación KKT/Dualidad y AL-PGD**  
+> Paquete modular: [`src/`](../src/__init__.py) · Script reproducible: [`src/run_optimization.py`](../src/run_optimization.py) · Resultados exportados: [`results/optimal_solution.json`](../results/optimal_solution.json).
 
 ---
 
 ## 1. Implementación del Modelo en `scipy.optimize` y Escalado Numérico
 
-A partir de los parámetros calibrados exportados por la Persona 1 en [`config_params.py`](../config_params.py) ($N = 5$ particiones, $M = 3$ capas, $\alpha = 0.166600$, $\beta = 0.092322$, $r_{\max} = 5.564800$), se implementó la clase `DataLakeOptimizationModel` en [`src/model.py`](../src/model.py) sobre el vector de decisión $z = (\mathrm{vec}(x), \mathrm{vec}(r)) \in \mathbb{R}^{30}$, sujeto a los límites $x_{ij} \in [0, 1]$ y $r_{ij} \in [1, r_{\max}]$.
+A partir de los parámetros calibrados exportados en [`config_params.py`](../config_params.py) ($N = 5$ particiones, $M = 3$ capas, $\alpha = 0.166600$, $\beta = 0.092322$, $r_{\max} = 5.564800$), se implementó la clase `DataLakeOptimizationModel` en [`src/model.py`](../src/model.py) sobre el vector de decisión $z = (\mathrm{vec}(x), \mathrm{vec}(r)) \in \mathbb{R}^{30}$, sujeto a los límites $x_{ij} \in [0, 1]$ y $r_{ij} \in [1, r_{\max}]$.
 
 Para evitar errores de aproximación por diferencias finitas y garantizar convergencia de segundo orden:
 
@@ -20,7 +20,7 @@ Para evitar errores de aproximación por diferencias finitas y garantizar conver
 
 Como se demostró en la Sección 5 de la memoria de mitad de curso, el problema conjunto en $(x, r)$ es **biconvexo** (no globalmente convexo), por lo que un optimizador local puede converger a mínimos subóptimos según el punto de partida. Para explorar la cuenca de atracción, se generaron **10 puntos iniciales reproducibles** (`seed = 42`) en [`src/solvers.py`](../src/solvers.py) mediante muestreos de Dirichlet sobre el símplex $\Delta_3^5$ para $x^{(0)}$ y uniformes en $[1, r_{\max}]$ para $r^{(0)}$.
 
-La tabla siguiente recoge el comportamiento de `SLSQP` y `trust-constr` sobre las 10 ejecuciones idénticas (detalle completo en [`results/persona2_multistart_runs.csv`](../results/persona2_multistart_runs.csv)):
+La tabla siguiente recoge el comportamiento de `SLSQP` y `trust-constr` sobre las 10 ejecuciones idénticas (detalle completo en [`results/multistart_runs.csv`](../results/multistart_runs.csv)):
 
 | Ejecución | `SLSQP` Coste (€/mes) | `SLSQP` Iter. / Tiempo (ms) | `trust-constr` Coste (€/mes) | `trust-constr` Iter. / Tiempo (ms) | Diagnóstico de Cuenca |
 | :---: | :---: | :---: | :---: | :---: | :--- |
@@ -48,7 +48,7 @@ El óptimo global alcanzado presenta un **coste mensual total de $C^* = 183.4087
 
 ### 3.1 Reparto Óptimo y Proyección al Catálogo Discreto de Códecs
 
-La tabla siguiente detalla las asignaciones activas ($x_{ij}^* > 0$), los volúmenes brutos y comprimidos, los factores continuos $r_{ij}^*$ y su proyección al códec Apache Parquet más cercano mediante `cp.project_r_to_codec` ([`results/persona2_optimal_allocation.csv`](../results/persona2_optimal_allocation.csv)):
+La tabla siguiente detalla las asignaciones activas ($x_{ij}^* > 0$), los volúmenes brutos y comprimidos, los factores continuos $r_{ij}^*$ y su proyección al códec Apache Parquet más cercano mediante `cp.project_r_to_codec` ([`results/optimal_allocation.csv`](../results/optimal_allocation.csv)):
 
 | Partición | Capa Asignada | Frac. $x_{ij}^*$ | Vol. Bruto (TB) | Vol. Comprimido (TB) | $r_{ij}^*$ Continuo | Códec Proyectado ($r_{\text{disc}}$) | Latencia Partición (s) / SLA (s) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -110,7 +110,7 @@ Dado que la brecha de dualidad es prácticamente cero, **queda certificado matem
 
 ### 4.4 Precios Sombra ($\lambda_j^*, \mu_i^*$), Validación por Diferencias Finitas e Interpretación FinOps
 
-Para validar la interpretación marginal de los multiplicadores, se re-resolvió el modelo perturbando cada límite ($S_j + 10^{-3}\text{ TB}$ y $T_i + 10^{-2}\text{ s}$) y comparando $-\Delta C^* / \Delta b_k$ frente al valor KKT ([`results/persona2_kkt_multipliers.csv`](../results/persona2_kkt_multipliers.csv)):
+Para validar la interpretación marginal de los multiplicadores, se re-resolvió el modelo perturbando cada límite ($S_j + 10^{-3}\text{ TB}$ y $T_i + 10^{-2}\text{ s}$) y comparando $-\Delta C^* / \Delta b_k$ frente al valor KKT ([`results/kkt_multipliers.csv`](../results/kkt_multipliers.csv)):
 
 | Parámetro / Restricción | Multiplicador KKT | Dif. Finita ($-\Delta C^*/\Delta b$) | Error Relativo | Lectura Económica (FinOps) |
 | :--- | :---: | :---: | :---: | :--- |
@@ -131,7 +131,7 @@ En [`src/pgd.py`](../src/pgd.py) se implementó un algoritmo iterativo de primer
 - La proyección de $x$ sobre las restricciones de cobertura y no negatividad ($\Delta_3^N$) es **exacta y cerrada** en $O(M \log M)$ mediante el algoritmo de Duchi et al. (2008), mientras que $r$ se proyecta por acotación sobre $[1, r_{\max}]$.
 - En el bucle externo se actualizan los multiplicadores escalados $\tilde{\lambda}, \tilde{\mu}$ y el parámetro de penalización $\rho$ hasta satisfacer las desigualdades de capacidad y SLA.
 
-La comparativa sobre los mismos 10 arranques iniciales se resume a continuación ([`results/persona2_solver_comparison.csv`](../results/persona2_solver_comparison.csv)):
+La comparativa sobre los mismos 10 arranques iniciales se resume a continuación ([`results/solver_comparison.csv`](../results/solver_comparison.csv)):
 
 | Métrica (10 *Multi-Starts*) | `SLSQP` (2.º orden) | `trust-constr` (2.º orden BFGS) | `AL-PGD` (1.er orden proyectado) |
 | :--- | :---: | :---: | :---: |
@@ -156,9 +156,9 @@ La comparativa sobre los mismos 10 arranques iniciales se resume a continuación
 
 ---
 
-## 6. Relevo para la Persona 3 (Experimentación y Sensibilidad)
+## 6. API Programática para Barridos de Sensibilidad
 
-La Persona 3 dispone tanto de los resultados base persistidos en JSON/CSV como de una API Python reutilizable (`solve_datalake_optimization`) para ejecutar los barridos paramétricos sobre $T_i$ y $S_j$:
+El módulo expone tanto los resultados base persistidos en JSON/CSV como la API Python reutilizable (`solve_datalake_optimization`) empleada en los barridos paramétricos sobre $T_i$ y $S_j$:
 
 ```python
 import config_params as cp

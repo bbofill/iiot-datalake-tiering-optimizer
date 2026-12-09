@@ -1,13 +1,13 @@
-"""Persona 3 main reproducible script: Baselines, SLA-aware discrete refinement, sensitivity sweeps, and publication-grade figures.
+"""Stage 3: Baselines, SLA-aware discrete MILP refinement, sensitivity sweeps, and FinOps figures.
 
 Generates:
-- results/persona3_baselines_comparison.csv
-- results/persona3_discrete_refinement.json
-- results/persona3_sensitivity_s1.csv
-- results/persona3_sensitivity_sla_global.csv
-- results/persona3_sensitivity_t2.csv
-- results/persona3_sensitivity_joint_grid.csv
-- results/persona3_summary.json
+- results/baselines_comparison.csv
+- results/discrete_refinement.json
+- results/sensitivity_s1.csv
+- results/sensitivity_sla_global.csv
+- results/sensitivity_t2.csv
+- results/sensitivity_joint_grid.csv
+- results/experiments_summary.json
 - results/figures/fig5_baselines_monthly_bill.png
 - results/figures/fig6_tier_distribution_discrete_refinement.png
 - results/figures/fig7_sensitivity_s1_capacity.png
@@ -354,7 +354,7 @@ def _plot_fig6_distribution_and_refinement(
     ax1.set_title("A) Volumen bruto vs. físico comprimido por capa (Óptimo Continuo)")
     ax1.legend(loc="upper right", fontsize=8.0, frameon=True)
 
-    # Panel B: Theory vs Practice — Continuous Optimum vs Naive Rounding (P2) vs SLA-Safe MILP Refinement (P3)
+    # Panel B: Theory vs Practice — Continuous Optimum vs Naive Rounding vs SLA-Safe MILP Refinement
     disc_naive = ev_cont["discrete_projection"]
     r_naive = np.asarray(disc_naive["r_discrete"], dtype=float)
     ev_naive = model.evaluate_solution(x_star, r_naive)
@@ -654,21 +654,26 @@ def _plot_fig8_sla_and_finops_surface(
     plt.close(fig)
 
 
-def main() -> None:
+def run_experiments_stage(plots_only: bool = False, verbose: bool = True) -> dict[str, Any]:
+    """Execute Stage 3 baselines, discrete MILP refinement, sensitivity sweeps, and figures."""
+    if plots_only:
+        regenerate_figures_from_saved()
+        return {"mode": "plots_only"}
+
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     _configure_plot_style()
 
     model = DataLakeOptimizationModel()
 
-    # Load Persona 2 optimal solution (or re-solve deterministically if absent)
-    p2_json_path = RESULTS_DIR / "persona2_optimal_solution.json"
-    if p2_json_path.exists():
-        with p2_json_path.open("r", encoding="utf-8") as fh:
-            p2_data = json.load(fh)
-        x_star = np.asarray(p2_data["optimal_solution"]["x_star"], dtype=float)
-        r_star = np.asarray(p2_data["optimal_solution"]["r_star"], dtype=float)
-        c_star = float(p2_data["optimal_solution"]["C_star_eur_month"])
+    # Load Stage 2 optimal solution (or re-solve deterministically if absent)
+    opt_json_path = RESULTS_DIR / "optimal_solution.json"
+    if opt_json_path.exists():
+        with opt_json_path.open("r", encoding="utf-8") as fh:
+            opt_data = json.load(fh)
+        x_star = np.asarray(opt_data["optimal_solution"]["x_star"], dtype=float)
+        r_star = np.asarray(opt_data["optimal_solution"]["r_star"], dtype=float)
+        c_star = float(opt_data["optimal_solution"]["C_star_eur_month"])
     else:
         opt_res = solve_datalake_optimization(n_starts=10, seed=42, method="both")
         x_star = opt_res["x_opt"]
@@ -695,7 +700,7 @@ def main() -> None:
         "n_sla_partitions_met",
         "violations_summary",
     ]
-    baselines_df[csv_cols].to_csv(RESULTS_DIR / "persona3_baselines_comparison.csv", index=False)
+    baselines_df[csv_cols].to_csv(RESULTS_DIR / "baselines_comparison.csv", index=False)
 
     milp_safe_all = solve_discrete_parquet_milp(model, pareto_filter="none")
     milp_safe_union = solve_discrete_parquet_milp(model, pareto_filter="union")
@@ -703,39 +708,39 @@ def main() -> None:
 
     refinement_payload = {
         "continuous_optimum_eur_month": c_star,
-        "persona2_naive_nearest_projection": model.evaluate_solution(x_star, r_star)["discrete_projection"],
-        "persona3_sla_safe_milp_all22": {
+        "naive_nearest_projection": model.evaluate_solution(x_star, r_star)["discrete_projection"],
+        "sla_safe_milp_all22": {
             k: v
             for k, v in milp_safe_all.items()
             if k not in ("x", "r", "evaluation")
         },
-        "persona3_sla_safe_milp_pareto_union11": {
+        "sla_safe_milp_pareto_union11": {
             k: v
             for k, v in milp_safe_union.items()
             if k not in ("x", "r", "evaluation")
         },
-        "persona3_sla_safe_milp_pareto_strict5": {
+        "sla_safe_milp_pareto_strict5": {
             k: v
             for k, v in milp_safe_pareto.items()
             if k not in ("x", "r", "evaluation")
         },
     }
-    with (RESULTS_DIR / "persona3_discrete_refinement.json").open("w", encoding="utf-8") as fh:
+    with (RESULTS_DIR / "discrete_refinement.json").open("w", encoding="utf-8") as fh:
         json.dump(refinement_payload, fh, indent=2, ensure_ascii=False)
 
     # 2. Parametric Sensitivity Sweeps
     s1_min_exact = find_exact_s1_feasibility_threshold()
     s1_df = run_s1_capacity_sweep(n_starts=6)
-    s1_df.to_csv(RESULTS_DIR / "persona3_sensitivity_s1.csv", index=False)
+    s1_df.to_csv(RESULTS_DIR / "sensitivity_s1.csv", index=False)
 
     sla_global_df = run_sla_global_sweep(n_starts=6)
-    sla_global_df.to_csv(RESULTS_DIR / "persona3_sensitivity_sla_global.csv", index=False)
+    sla_global_df.to_csv(RESULTS_DIR / "sensitivity_sla_global.csv", index=False)
 
     t2_df = run_t2_sla_sweep(n_starts=6)
-    t2_df.to_csv(RESULTS_DIR / "persona3_sensitivity_t2.csv", index=False)
+    t2_df.to_csv(RESULTS_DIR / "sensitivity_t2.csv", index=False)
 
     joint_df = run_joint_s1_tau_grid(n_starts=4)
-    joint_df.to_csv(RESULTS_DIR / "persona3_sensitivity_joint_grid.csv", index=False)
+    joint_df.to_csv(RESULTS_DIR / "sensitivity_joint_grid.csv", index=False)
 
     # 3. High-Resolution Figures (300 DPI)
     _plot_fig5_baselines(
@@ -763,10 +768,7 @@ def main() -> None:
         out_path=FIGURES_DIR / "fig8_sensitivity_sla_finops.png",
     )
 
-    # 4. Master JSON Summary for Persona 4
-    # Break-even expansion of Hot storage: when lambda_1^*(S_1) == c_stor_1 (23.0 EUR/TB*month)
-    # Wait: Note that c_stor_1 is already inside the objective per USED TB, while S_1 is a quota limit!
-    # Still, if reserving S_1 has an external reservation fee, or when lambda_1^* drops to 0 at S_1 >= 2.86 TB:
+    # 4. Master JSON Summary
     s1_feas = s1_df[s1_df["feasible"]]
     unconstrained_cost = float(s1_feas["total_cost_eur_month"].min())
 
@@ -783,60 +785,63 @@ def main() -> None:
         "baselines_overview": baselines_df[csv_cols].to_dict(orient="records"),
         "discrete_refinement": refinement_payload,
     }
-    with (RESULTS_DIR / "persona3_summary.json").open("w", encoding="utf-8") as fh:
+    with (RESULTS_DIR / "experiments_summary.json").open("w", encoding="utf-8") as fh:
         json.dump(summary_payload, fh, indent=2, ensure_ascii=False)
 
-    print("=== Persona 3: Baselines, Sensitivity Analysis & Discrete Refinement ===")
-    print(f"Reference continuous global optimum C*: {c_star:.4f} EUR/month")
-    print(f"Exact physical Hot capacity threshold S_{{1,min}}: {s1_min_exact:.4f} TB")
-    print("\n1. Baselines & Refinements Table:")
-    print(
-        baselines_df[
-            [
-                "scenario_id",
-                "total_cost_eur_month",
-                "savings_vs_this_pct",
-                "feasible",
-                "violations_summary",
-            ]
-        ].to_string(index=False)
-    )
-    print("\n2. Discrete Parquet Refinement Summary:")
-    print(
-        f"  Naive nearest (P2): {refinement_payload['persona2_naive_nearest_projection']['total_cost_eur_month']:.4f} EUR/mes "
-        f"(max SLA viol = {refinement_payload['persona2_naive_nearest_projection']['max_sla_violation_s']:.3f} s)"
-    )
-    print(
-        f"  MILP SLA-Safe (22 codecs): {milp_safe_all['model_cost_eur_month']:.4f} EUR/mes "
-        f"(Empirical PyArrow = {milp_safe_all['empirical_pyarrow_cost_eur_month']:.4f} EUR/mes, SLA viol = {milp_safe_all['max_sla_violation_s']:.3e} s)"
-    )
-    print(
-        f"  MILP Pareto-Strict (5 codecs): {milp_safe_pareto['model_cost_eur_month']:.4f} EUR/mes "
-        f"(Empirical PyArrow = {milp_safe_pareto['empirical_pyarrow_cost_eur_month']:.4f} EUR/mes, SLA viol = {milp_safe_pareto['max_sla_violation_s']:.3e} s)"
-    )
+    if verbose:
+        print("=== Stage 3: Baselines, Sensitivity Analysis & Discrete MILP Refinement ===")
+        print(f"Reference continuous global optimum C*: {c_star:.4f} EUR/month")
+        print(f"Exact physical Hot capacity threshold S_{{1,min}}: {s1_min_exact:.4f} TB")
+        print("\n1. Baselines & Refinements Table:")
+        print(
+            baselines_df[
+                [
+                    "scenario_id",
+                    "total_cost_eur_month",
+                    "savings_vs_this_pct",
+                    "feasible",
+                    "violations_summary",
+                ]
+            ].to_string(index=False)
+        )
+        print("\n2. Discrete Parquet Refinement Summary:")
+        print(
+            f"  Naive nearest: {refinement_payload['naive_nearest_projection']['total_cost_eur_month']:.4f} EUR/mes "
+            f"(max SLA viol = {refinement_payload['naive_nearest_projection']['max_sla_violation_s']:.3f} s)"
+        )
+        print(
+            f"  MILP SLA-Safe (22 codecs): {milp_safe_all['model_cost_eur_month']:.4f} EUR/mes "
+            f"(Empirical PyArrow = {milp_safe_all['empirical_pyarrow_cost_eur_month']:.4f} EUR/mes, SLA viol = {milp_safe_all['max_sla_violation_s']:.3e} s)"
+        )
+        print(
+            f"  MILP Pareto-Strict (5 codecs): {milp_safe_pareto['model_cost_eur_month']:.4f} EUR/mes "
+            f"(Empirical PyArrow = {milp_safe_pareto['empirical_pyarrow_cost_eur_month']:.4f} EUR/mes, SLA viol = {milp_safe_pareto['max_sla_violation_s']:.3e} s)"
+        )
+
+    return summary_payload
 
 
 def regenerate_figures_from_saved() -> None:
     """Quickly regenerate Figures 5-8 from persisted CSV/JSON outputs."""
     _configure_plot_style()
     model = DataLakeOptimizationModel()
-    with (RESULTS_DIR / "persona2_optimal_solution.json").open("r", encoding="utf-8") as fh:
-        p2_data = json.load(fh)
-    x_star = np.asarray(p2_data["optimal_solution"]["x_star"], dtype=float)
-    r_star = np.asarray(p2_data["optimal_solution"]["r_star"], dtype=float)
-    c_star = float(p2_data["optimal_solution"]["C_star_eur_month"])
+    with (RESULTS_DIR / "optimal_solution.json").open("r", encoding="utf-8") as fh:
+        opt_data = json.load(fh)
+    x_star = np.asarray(opt_data["optimal_solution"]["x_star"], dtype=float)
+    r_star = np.asarray(opt_data["optimal_solution"]["r_star"], dtype=float)
+    c_star = float(opt_data["optimal_solution"]["C_star_eur_month"])
 
     baselines = evaluate_baselines(model, opt_cost=c_star, x_star=x_star, r_star=r_star)
     baselines_df = pd.DataFrame(baselines)
     milp_safe_all = solve_discrete_parquet_milp(model, pareto_filter="none")
     milp_safe_pareto = solve_discrete_parquet_milp(model, pareto_filter="strict")
 
-    with (RESULTS_DIR / "persona3_summary.json").open("r", encoding="utf-8") as fh:
+    with (RESULTS_DIR / "experiments_summary.json").open("r", encoding="utf-8") as fh:
         s1_min_exact = float(json.load(fh)["exact_s1_min_feasible_TB"])
-    s1_df = pd.read_csv(RESULTS_DIR / "persona3_sensitivity_s1.csv")
-    sla_global_df = pd.read_csv(RESULTS_DIR / "persona3_sensitivity_sla_global.csv")
-    t2_df = pd.read_csv(RESULTS_DIR / "persona3_sensitivity_t2.csv")
-    joint_df = pd.read_csv(RESULTS_DIR / "persona3_sensitivity_joint_grid.csv")
+    s1_df = pd.read_csv(RESULTS_DIR / "sensitivity_s1.csv")
+    sla_global_df = pd.read_csv(RESULTS_DIR / "sensitivity_sla_global.csv")
+    t2_df = pd.read_csv(RESULTS_DIR / "sensitivity_t2.csv")
+    joint_df = pd.read_csv(RESULTS_DIR / "sensitivity_joint_grid.csv")
 
     _plot_fig5_baselines(baselines_df, c_star, FIGURES_DIR / "fig5_baselines_monthly_bill.png")
     _plot_fig6_distribution_and_refinement(
@@ -848,8 +853,9 @@ def regenerate_figures_from_saved() -> None:
     )
 
 
+def main() -> None:
+    run_experiments_stage(plots_only=("--plots-only" in sys.argv), verbose=True)
+
+
 if __name__ == "__main__":
-    if "--plots-only" in sys.argv:
-        regenerate_figures_from_saved()
-    else:
-        main()
+    main()
