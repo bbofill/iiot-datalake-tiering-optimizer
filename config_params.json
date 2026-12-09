@@ -7,9 +7,9 @@
       "volume_capacity": "TB (decimal, 1 TB = 1000 GB)",
       "bandwidth": "TB/s",
       "latency_sla": "s",
-      "storage_cost": "EUR/(TB*mes)",
+      "storage_cost": "EUR/(TB*month)",
       "access_cost": "EUR/TB",
-      "read_frequency": "lecturas/mes"
+      "read_frequency": "reads/month"
     }
   },
   "tiers": [
@@ -44,35 +44,35 @@
   "partitions": [
     {
       "id": "P1",
-      "name": "Tiempo Real (0-24h)",
+      "name": "Temps real (0-24h)",
       "D": 0.5,
       "f": 60.0,
       "T": 15.0
     },
     {
       "id": "P2",
-      "name": "Operativo (1-3d)",
+      "name": "Operatiu (1-3d)",
       "D": 1.0,
       "f": 30.0,
       "T": 35.0
     },
     {
       "id": "P3",
-      "name": "Diagnostico Semanal (3-7d)",
+      "name": "Diagnòstic setmanal (3-7d)",
       "D": 1.5,
       "f": 12.0,
       "T": 100.0
     },
     {
       "id": "P4",
-      "name": "Tendencias Mensuales (1-4sem)",
+      "name": "Tendències mensuals (1-4set)",
       "D": 3.0,
       "f": 4.0,
       "T": 250.0
     },
     {
       "id": "P5",
-      "name": "Archivo Historico (>1mes)",
+      "name": "Arxiu històric (>1mes)",
       "D": 4.0,
       "f": 0.1,
       "T": 1500.0
@@ -85,12 +85,12 @@
     "alpha_rmse": 0.7462282897518475,
     "alpha_all22": 0.15900236830294,
     "alpha_all22_r2": 0.5729066504660267,
-    "beta": 0.09232230375944751,
-    "beta_se": 0.0013382495787767036,
+    "beta": 0.09232230375828113,
+    "beta_se": 0.001338249578776707,
     "beta_r2": 0.9975544636628754,
-    "beta_rmse": 0.04131480027392149,
+    "beta_rmse": 0.041314800273921586,
     "beta_all22": 0.11119601448011321,
-    "beta_all22_r2": 0.06911401332893441,
+    "beta_all22_r2": 0.06911401332893474,
     "r_max": 5.564799768192748,
     "pareto_cpu_count": 11,
     "pareto_read_count": 5,
@@ -148,8 +148,8 @@
       "codec": "LZ4",
       "level": null,
       "ratio": 2.7075956711460134,
-      "rel_cpu_cost": 1.3130570680823035,
-      "rel_read_time": 1.280784633517014
+      "rel_cpu_cost": 1.3130570680823037,
+      "rel_read_time": 1.2807846335170139
     },
     {
       "label": "SNAPPY",
@@ -157,7 +157,7 @@
       "level": null,
       "ratio": 2.3809128885612485,
       "rel_cpu_cost": 1.8622030934100835,
-      "rel_read_time": 1.8518248017073664
+      "rel_read_time": 1.8518248017073662
     },
     {
       "label": "ZSTD_1",
@@ -309,7 +309,7 @@
       "level": 19,
       "ratio": 5.564799768192748,
       "rel_cpu_cost": 5.850990412165414,
-      "rel_read_time": 2.903120823113458
+      "rel_read_time": 2.9031208231134586
     }
   ]
 }

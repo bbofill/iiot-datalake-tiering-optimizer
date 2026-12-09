@@ -56,7 +56,7 @@ FIGURES_DIR = RESULTS_DIR / "figures"
 
 
 def _configure_plot_style() -> None:
-    """Configure consistent publication-grade Matplotlib/Seaborn styling (300 DPI)."""
+    """Configure Matplotlib/Seaborn plot defaults (300 DPI)."""
     sns.set_theme(style="whitegrid", context="notebook", font="DejaVu Sans")
     plt.rcParams.update(
         {
@@ -84,7 +84,7 @@ def _plot_fig5_baselines(
         1, 2, figsize=(14.4, 5.8), gridspec_kw={"width_ratios": [1.35, 1.0]}, dpi=300
     )
 
-    # Order scenarios for crisp storytelling (exclude extreme 12,133 EUR from linear bar, show via broken/capped or log-annotated callout)
+    # Order scenarios from highest to lowest monthly cost, capping axis for extreme Cold values
     plot_order = [
         "B5_COLD_ZSTD19",
         "B4_COLD_NONE",
@@ -106,22 +106,21 @@ def _plot_fig5_baselines(
 
     short_labels = {
         "B5_COLD_ZSTD19": "100% Cold · ZSTD_19",
-        "B4_COLD_NONE": "100% Cold · Sin compr.",
-        "B3_WARM_NONE": "100% Warm · Sin compr.",
-        "B6_TIERING_NONE": "Tiering estático · Sin compr.",
-        "B7_UNIFORM_SNAPPY": "LP Códec único (SNAPPY)",
-        "B7_UNIFORM_LZ4": "LP Códec único (LZ4)",
-        "B1_HOT_NONE": "100% Hot · Sin compr.",
+        "B4_COLD_NONE": "100% Cold · Sense compr.",
+        "B3_WARM_NONE": "100% Warm · Sense compr.",
+        "B6_TIERING_NONE": "Tiering estàtic · Sense compr.",
+        "B7_UNIFORM_SNAPPY": "LP Còdec únic (SNAPPY)",
+        "B7_UNIFORM_LZ4": "LP Còdec únic (LZ4)",
+        "B1_HOT_NONE": "100% Hot · Sense compr.",
         "B2_HOT_ZSTD19": "100% Hot · ZSTD_19",
-        "OPT_DISC_PARETO": "Óptimo Discreto Pareto",
-        "OPT_DISC_SAFE_ALL": "Óptimo Discreto SLA-Safe",
-        "OPT_CONT_GLOBAL": "Óptimo Global Continuo (C*)",
+        "OPT_DISC_PARETO": "Òptim Discret Pareto",
+        "OPT_DISC_SAFE_ALL": "Òptim Discret SLA-Safe",
+        "OPT_CONT_GLOBAL": "Òptim Global Continu (C*)",
     }
     y_labels = [short_labels[sid] for sid in sub["scenario_id"]]
     y_pos = np.arange(len(sub))
 
-    # Panel A: Horizontal stacked bar on log-friendly / capped display?
-    # Let's cap axis at 1,350 EUR/month and draw broken-bar callouts for the two Cold baselines (2,748 and 12,133 EUR)
+    # Cap horizontal axis at 1,180 EUR/month and annotate truncated Cold bars
     x_cap = 1180.0
     stor_vals = sub["storage_cost_eur_month"].to_numpy()
     acc_vals = sub["access_cost_eur_month"].to_numpy()
@@ -138,7 +137,7 @@ def _plot_fig5_baselines(
         color="#2563eb",
         alpha=0.90,
         edgecolor="white",
-        label="Almacenamiento físico (€/mes)",
+        label="Emmagatzematge físic (€/mes)",
     )
     ax1.barh(
         y_pos,
@@ -148,7 +147,7 @@ def _plot_fig5_baselines(
         color="#f59e0b",
         alpha=0.90,
         edgecolor="white",
-        label="Acceso y CPU descompresión (€/mes)",
+        label="Accés i CPU descompressió (€/mes)",
     )
 
     ax1.axvline(
@@ -156,7 +155,7 @@ def _plot_fig5_baselines(
         color="#059669",
         linestyle="--",
         linewidth=1.5,
-        label=f"Óptimo C* = {c_star:.2f} €/mes",
+        label=f"Òptim C* = {c_star:.2f} €/mes",
     )
 
     for idx, (tot, feas) in enumerate(zip(tot_vals, feas_flags)):
@@ -201,8 +200,8 @@ def _plot_fig5_baselines(
     ax1.set_yticklabels(y_labels, fontsize=9.2)
     ax1.invert_yaxis()
     ax1.set_xlim(0, x_cap + 430)
-    ax1.set_xlabel("Factura mensual total (€/mes, barras truncadas > 1.180 €)")
-    ax1.set_title("A) Desglose de factura mensual y ahorro de C* frente a baselines")
+    ax1.set_xlabel("Factura mensual total (€/mes, barres truncades > 1.180 €)")
+    ax1.set_title("A) Desglossament de factura mensual i estalvi de C* davant baselines")
     ax1.legend(loc="lower right", fontsize=8.3, frameon=True)
 
     # Panel B: Heatmap of Constraint Compliance Ratio (Capacity & SLA utilization %)
@@ -251,11 +250,11 @@ def _plot_fig5_baselines(
         xticklabels=["Cap\nT1", "Cap\nT2", "Cap\nT3", "SLA\nP1", "SLA\nP2", "SLA\nP3", "SLA\nP4", "SLA\nP5"],
     )
     ax2.axvline(3.0, color="#111827", linewidth=1.6)
-    ax2.set_title("B) Mapa de saturación de Capacidad y SLA (≤100% cumple, >100% viola)")
-    ax2.set_xlabel("Restricciones de Capacidad física (T1–T3) y Latencia máxima SLA (P1–P5)")
+    ax2.set_title("B) Saturació Capacitat i SLA (≤100% ok, >100% viola)", fontsize=10.4)
+    ax2.set_xlabel("Restriccions de Capacitat física (T1–T3) i Latència màxima SLA (P1–P5)")
 
     fig.suptitle(
-        "Evaluación Económica y Operativa: Solución Óptima frente a Estrategias Base (10 TB/mes)",
+        "Avaluació Econòmica i Operativa: Solució Òptima enfront d'Estratègies Base (10 TB/mes)",
         fontsize=12.8,
         fontweight="bold",
         y=0.98,
@@ -329,7 +328,7 @@ def _plot_fig6_distribution_and_refinement(
         ax1.text(
             x_idx[j] - width / 2,
             bottom_raw[j] + 0.14,
-            f"Bruto\n{bottom_raw[j]:.2f} TB",
+            f"Brut\n{bottom_raw[j]:.2f} TB",
             ha="center",
             va="bottom",
             fontsize=8.0,
@@ -339,22 +338,22 @@ def _plot_fig6_distribution_and_refinement(
         ax1.text(
             x_idx[j] + width / 2,
             bottom_comp[j] + 0.14,
-            f"Físico\n{bottom_comp[j]:.2f} TB",
+            f"Físic\n{bottom_comp[j]:.2f} TB",
             ha="center",
             va="bottom",
             fontsize=8.0,
             color="#334155",
         )
 
-    ax1.plot([], [], color="#111827", linestyle="--", linewidth=1.8, label="Límite físico $S_j$ (sobre barra comprimida)")
+    ax1.plot([], [], color="#111827", linestyle="--", linewidth=1.8, label="Límit físic $S_j$ (sobre barra comprimida)")
     ax1.set_xticks(x_idx)
     ax1.set_xticklabels(tier_names)
     ax1.set_ylim(0, 7.2)
-    ax1.set_ylabel("Volumen mensual asignado (TB/mes)")
-    ax1.set_title("A) Volumen bruto vs. físico comprimido por capa (Óptimo Continuo)")
+    ax1.set_ylabel("Volum mensual assignat (TB/mes)")
+    ax1.set_title("A) Volum brut vs. físic comprimit per capa (Òptim Continu)")
     ax1.legend(loc="upper right", fontsize=8.0, frameon=True)
 
-    # Panel B: Theory vs Practice — Continuous Optimum vs Naive Rounding vs SLA-Safe MILP Refinement
+    # Panel B: Continuous optimum vs naive rounding vs SLA-safe MILP refinement
     disc_naive = ev_cont["discrete_projection"]
     r_naive = np.asarray(disc_naive["r_discrete"], dtype=float)
     ev_naive = model.evaluate_solution(x_star, r_naive)
@@ -373,7 +372,7 @@ def _plot_fig6_distribution_and_refinement(
         width=bar_w,
         color="#059669",
         alpha=0.90,
-        label=f"Continuo C* ({ev_cont['total_cost_eur_month']:.2f} € · Factible)",
+        label=f"Continu C* ({ev_cont['total_cost_eur_month']:.2f} € · Factible)",
     )
     ax2.bar(
         p_idx - 0.5 * bar_w,
@@ -381,7 +380,7 @@ def _plot_fig6_distribution_and_refinement(
         width=bar_w,
         color="#dc2626",
         alpha=0.88,
-        label=f"Discreto ingenuo ({disc_naive['total_cost_eur_month']:.2f} € · Viola P2 +5.4s)",
+        label=f"Discret ingenu ({disc_naive['total_cost_eur_month']:.2f} € · Viola P2 +5.4s)",
     )
     ax2.bar(
         p_idx + 0.5 * bar_w,
@@ -397,12 +396,12 @@ def _plot_fig6_distribution_and_refinement(
         width=bar_w,
         color="#7c3aed",
         alpha=0.88,
-        label=f"MILP Pareto-5 ({milp_pareto['model_cost_eur_month']:.2f} € · Empírico {milp_pareto['empirical_pyarrow_cost_eur_month']:.1f} €)",
+        label=f"MILP Pareto-5 ({milp_pareto['model_cost_eur_month']:.2f} € · Empíric {milp_pareto['empirical_pyarrow_cost_eur_month']:.1f} €)",
     )
 
-    ax2.axhline(100.0, color="#111827", linestyle="--", linewidth=1.3, label="Frontera máxima SLA (100%)")
+    ax2.axhline(100.0, color="#111827", linestyle="--", linewidth=1.3, label="Frontera màxima SLA (100%)")
     ax2.annotate(
-        f"Violación SLA P2: {u_naive[1]:.1f}%\n(40.35 s > 35.0 s con ZSTD_2)",
+        f"Violació SLA P2: {u_naive[1]:.1f}%\n(40.35 s > 35.0 s amb ZSTD_2)",
         xy=(1 - 0.5 * bar_w, u_naive[1]),
         xytext=(0.12, 125.0),
         fontsize=8.0,
@@ -415,12 +414,12 @@ def _plot_fig6_distribution_and_refinement(
     ax2.set_xticks(p_idx)
     ax2.set_xticklabels([f"{pid}\n(T={t:.0f}s)" for pid, t in zip(model.partition_ids, model.T)])
     ax2.set_ylim(0, 142)
-    ax2.set_ylabel("Uso del presupuesto de tiempo SLA (%)")
-    ax2.set_title("B) Refinamiento de discretización Parquet: corrección de violación SLA")
+    ax2.set_ylabel("Ús del pressupost de temps SLA (%)")
+    ax2.set_title("B) Refinament de discretització Parquet: correcció de violació SLA")
     ax2.legend(loc="upper right", fontsize=7.8, frameon=True)
 
     fig.suptitle(
-        "Distribución Multi-Tier de Datos y Refinamiento Práctico de Códecs Apache Parquet",
+        "Distribució Multi-Tier de Dades i Refinament Pràctic de Còdecs Apache Parquet",
         fontsize=12.8,
         fontweight="bold",
         y=0.98,
@@ -444,9 +443,9 @@ def _plot_fig7_s1_sensitivity(
     lam1_vals = feas["lambda_1_hot"].to_numpy()
 
     # Panel A: Optimal monthly cost C*(S_1) + Shadow price lambda_1*(S_1)
-    ax1.axvspan(0.25, s1_min_exact, color="#fee2e2", alpha=0.75, label=f"Región infactible ($S_1 < {s1_min_exact:.2f}$ TB)")
-    ax1.plot(s_vals, c_vals, color="#1d4ed8", marker="o", markersize=4.5, linewidth=2.3, label="Coste óptimo $C^*(S_1)$ [€/mes]")
-    ax1.axvline(1.20, color="#111827", linestyle="--", linewidth=1.2, label="Diseño base $S_1 = 1.20$ TB ($C^* = 183.41$ €)")
+    ax1.axvspan(0.25, s1_min_exact, color="#fee2e2", alpha=0.75, label=f"Regió infactible ($S_1 < {s1_min_exact:.2f}$ TB)")
+    ax1.plot(s_vals, c_vals, color="#1d4ed8", marker="o", markersize=4.5, linewidth=2.3, label="Cost òptim $C^*(S_1)$ [€/mes]")
+    ax1.axvline(1.20, color="#111827", linestyle="--", linewidth=1.2, label="Disseny base $S_1 = 1.20$ TB ($C^* = 183.41$ €)")
 
     # Plot tangent line at S1 = 1.20 TB with slope -lambda_1^* = -205.31 EUR/TB
     base_row = feas.iloc[(feas["S_1_TB"] - 1.20).abs().argsort().iloc[0]]
@@ -458,7 +457,7 @@ def _plot_fig7_s1_sensitivity(
         color="#059669",
         linestyle="-.",
         linewidth=1.6,
-        label=f"Tangente KKT: $-\\lambda_1^* = -{base_row['lambda_1_hot']:.1f}$ €/TB",
+        label=f"Tangent KKT: $-\\lambda_1^* = -{base_row['lambda_1_hot']:.1f}$ €/TB",
     )
 
     ax1_r = ax1.twinx()
@@ -471,17 +470,17 @@ def _plot_fig7_s1_sensitivity(
         markersize=4.0,
         linewidth=1.9,
         linestyle=":",
-        label="Precio sombra $\\lambda_1^*(S_1)$ [€/TB·mes]",
+        label="Preu ombra $\\lambda_1^*(S_1)$ [€/TB·mes]",
     )
-    ax1_r.set_ylabel("Precio sombra de capacidad $\\lambda_1^*$ (€/TB·mes)", color="#dc2626")
+    ax1_r.set_ylabel("Preu ombra de capacitat $\\lambda_1^*$ (€/TB·mes)", color="#dc2626")
     ax1_r.tick_params(axis="y", colors="#dc2626")
     ax1_r.set_ylim(-30, max(lam1_vals) * 1.08)
 
     ax1.set_xlim(0.25, 3.50)
     ax1.set_ylim(105, max(c_vals) * 1.08)
-    ax1.set_xlabel("Capacidad física contratada en Capa Hot $S_1$ (TB)")
-    ax1.set_ylabel("Coste mensual óptimo $C^*$ (€/mes)", color="#1d4ed8")
-    ax1.set_title("A) Curva de coste $C^*(S_1)$ y precio sombra marginal $\\lambda_1^*$")
+    ax1.set_xlabel("Capacitat física contractada a la Capa Hot $S_1$ (TB)")
+    ax1.set_ylabel("Cost mensual òptim $C^*$ (€/mes)", color="#1d4ed8")
+    ax1.set_title("A) Corba de cost $C^*(S_1)$ i preu ombra marginal $\\lambda_1^*$")
 
     h1, l1 = ax1.get_legend_handles_labels()
     h2, l2 = ax1_r.get_legend_handles_labels()
@@ -496,21 +495,21 @@ def _plot_fig7_s1_sensitivity(
         feas["raw_cold_TB"],
         colors=["#ef4444", "#f59e0b", "#3b82f6"],
         alpha=0.82,
-        labels=["T1: Hot (TB brutos)", "T2: Warm (TB brutos)", "T3: Cold (TB brutos)"],
+        labels=["T1: Hot (TB bruts)", "T2: Warm (TB bruts)", "T3: Cold (TB bruts)"],
     )
     ax2.axvline(1.20, color="#111827", linestyle="--", linewidth=1.2, label="Base $S_1 = 1.20$ TB")
-    ax2.axvline(1.30, color="#065f46", linestyle=":", linewidth=1.3, label="Fin desborde a Warm ($S_1 \\approx 1.30$ TB)")
-    ax2.axvline(2.85, color="#1e3a8a", linestyle=":", linewidth=1.3, label="Holgura total Hot ($\\lambda_1^* = 0, S_1 \\geq 2.86$ TB)")
+    ax2.axvline(1.2427, color="#065f46", linestyle=":", linewidth=1.3, label="Fi desbordament a Warm ($S_1 = 1.24$ TB)")
+    ax2.axvline(2.8816, color="#1e3a8a", linestyle=":", linewidth=1.3, label="Marge lliure Hot ($\\lambda_1^* = 0, S_1 \\geq 2.88$ TB)")
 
     ax2.set_xlim(0.25, 3.50)
     ax2.set_ylim(0, 10.6)
-    ax2.set_xlabel("Capacidad física contratada en Capa Hot $S_1$ (TB)")
-    ax2.set_ylabel("Reparto de los 10 TB/mes brutos por capa (TB)")
-    ax2.set_title("B) Transición de regímenes de almacenamiento según $S_1$")
+    ax2.set_xlabel("Capacitat física contractada a la Capa Hot $S_1$ (TB)")
+    ax2.set_ylabel("Repartiment dels 10 TB/mes bruts per capa (TB)")
+    ax2.set_title("B) Transició de règims d'emmagatzematge segons $S_1$")
     ax2.legend(loc="lower right", fontsize=8.0, frameon=True)
 
     fig.suptitle(
-        "Análisis de Sensibilidad Paramétrica respecto a la Capacidad de la Capa Rápida ($S_1$)",
+        "Anàlisi de Sensibilitat Paramètrica respecte a la Capacitat de la Capa Ràpida ($S_1$)",
         fontsize=12.8,
         fontweight="bold",
         y=0.98,
@@ -539,7 +538,7 @@ def _plot_fig8_sla_and_finops_surface(
         marker="o",
         markersize=4.2,
         linewidth=2.2,
-        label="Coste $C^*(T_2)$ [€/mes]",
+        label="Cost $C^*(T_2)$ [€/mes]",
     )
     ax1.axvline(35.0, color="#111827", linestyle="--", linewidth=1.2, label="SLA base $T_2 = 35$ s")
 
@@ -553,15 +552,15 @@ def _plot_fig8_sla_and_finops_surface(
         markersize=4.0,
         linewidth=1.8,
         linestyle=":",
-        label="Precio sombra $\\mu_2^*$ (log)",
+        label="Preu ombra $\\mu_2^*$ (log)",
     )
-    ax1_r.set_ylabel("Precio sombra SLA $\\mu_2^*$ (€/s·mes, log)", color="#dc2626")
+    ax1_r.set_ylabel("Preu ombra SLA $\\mu_2^*$ (€/s·mes, log)", color="#dc2626")
     ax1_r.tick_params(axis="y", colors="#dc2626")
 
     ax1.set_xlim(18.5, 50.0)
-    ax1.set_xlabel("Límite SLA Partición P2: $T_2$ (segundos)")
-    ax1.set_ylabel("Coste mensual óptimo $C^*$ (€/mes)", color="#1d4ed8")
-    ax1.set_title("A) Sensibilidad del SLA activo $T_2$ (P2)")
+    ax1.set_xlabel("Límit SLA Partició P2: $T_2$ (segons)")
+    ax1.set_ylabel("Cost mensual òptim $C^*$ (€/mes)", color="#1d4ed8")
+    ax1.set_title("A) Sensibilitat de l'SLA actiu $T_2$ (P2)")
     h1, l1 = ax1.get_legend_handles_labels()
     h2, l2 = ax1_r.get_legend_handles_labels()
     ax1.legend(h1 + h2, l1 + l2, loc="upper right", fontsize=7.6, frameon=True)
@@ -578,7 +577,7 @@ def _plot_fig8_sla_and_finops_surface(
         marker="o",
         markersize=4.0,
         linewidth=2.0,
-        label="$\\mu_1^*$ (P1 Tiempo Real)",
+        label="$\\mu_1^*$ (P1 Temps real)",
     )
     ax2.plot(
         f_tau["tau_sla_factor"] * 100.0,
@@ -587,7 +586,7 @@ def _plot_fig8_sla_and_finops_surface(
         marker="s",
         markersize=4.0,
         linewidth=2.0,
-        label="$\\mu_2^*$ (P2 Operativo)",
+        label="$\\mu_2^*$ (P2 Operatiu)",
     )
     ax2.plot(
         f_tau["tau_sla_factor"] * 100.0,
@@ -596,7 +595,7 @@ def _plot_fig8_sla_and_finops_surface(
         marker="^",
         markersize=4.0,
         linewidth=1.8,
-        label="$\\mu_3^*$ (P3 Diagnóstico)",
+        label="$\\mu_3^*$ (P3 Diagnòstic)",
     )
     ax2.axvline(100.0, color="#111827", linestyle="--", linewidth=1.2, label="SLA nominal (100%)")
 
@@ -608,15 +607,15 @@ def _plot_fig8_sla_and_finops_surface(
         color="#1e3a8a",
         linestyle="-.",
         linewidth=2.0,
-        label="Coste total $C^*(\\tau)$",
+        label="Cost total $C^*(\\tau)$",
     )
-    ax2_r.set_ylabel("Coste mensual $C^*(\\tau)$ (€/mes)", color="#1e3a8a")
+    ax2_r.set_ylabel("Cost mensual $C^*(\\tau)$ (€/mes)", color="#1e3a8a")
     ax2_r.tick_params(axis="y", colors="#1e3a8a")
 
     ax2.set_xlim(58, 160)
-    ax2.set_xlabel("Factor global de holgura SLA $\\tau$ (% sobre $T_{\\mathrm{base}}$)")
-    ax2.set_ylabel("Multiplicadores de latencia $\\mu_i^*$ (€/s·mes)")
-    ax2.set_title("B) Cascada de cuellos de botella SLA ($\\tau \\cdot T_i$)")
+    ax2.set_xlabel("Factor global de marge SLA $\\tau$ (% sobre $T_{\\mathrm{base}}$)")
+    ax2.set_ylabel("Multiplicadors de latència $\\mu_i^*$ (€/s·mes)")
+    ax2.set_title("B) Cascada de colls d'ampolla SLA ($\\tau \\cdot T_i$)")
     h1, l1 = ax2.get_legend_handles_labels()
     h2, l2 = ax2_r.get_legend_handles_labels()
     ax2.legend(h1 + h2, l1 + l2, loc="upper right", fontsize=7.5, frameon=True)
@@ -624,7 +623,7 @@ def _plot_fig8_sla_and_finops_surface(
     # Panel C: 2D Joint FinOps Surface C*(S_1, tau)
     piv = joint_df.pivot(index="tau_sla_factor", columns="S_1_TB", values="total_cost_eur_month")
     piv = piv.sort_index(ascending=False)
-    annot_grid = piv.map(lambda v: "INF" if pd.isna(v) else f"{v:.0f}€")
+    annot_grid = piv.map(lambda v: "" if pd.isna(v) else f"{v:.0f}€")
 
     sns.heatmap(
         piv,
@@ -633,18 +632,43 @@ def _plot_fig8_sla_and_finops_surface(
         annot=annot_grid,
         fmt="",
         annot_kws={"size": 7.6, "weight": "bold"},
-        cbar_kws={"label": "Coste óptimo $C^*$ (€/mes)"},
+        cbar_kws={"label": "Cost òptim $C^*$ (€/mes)"},
         linewidths=0.6,
         linecolor="white",
     )
+    for row_i in range(piv.shape[0]):
+        for col_j in range(piv.shape[1]):
+            if pd.isna(piv.iloc[row_i, col_j]):
+                ax3.add_patch(
+                    plt.Rectangle(
+                        (col_j, row_i),
+                        1.0,
+                        1.0,
+                        facecolor="#fee2e2",
+                        edgecolor="white",
+                        lw=0.6,
+                        zorder=2,
+                    )
+                )
+                ax3.text(
+                    col_j + 0.5,
+                    row_i + 0.5,
+                    "INF",
+                    ha="center",
+                    va="center",
+                    fontsize=7.6,
+                    fontweight="bold",
+                    color="#991b1b",
+                    zorder=3,
+                )
     ax3.set_xticklabels([f"{c:.2f}" for c in piv.columns], rotation=35)
     ax3.set_yticklabels([f"{int(round(r * 100))}%" for r in piv.index], rotation=0)
-    ax3.set_xlabel("Capacidad Capa Hot $S_1$ (TB)")
-    ax3.set_ylabel("Escala global de SLA $\\tau$ (% de $T_{\\mathrm{base}}$)")
-    ax3.set_title("C) Superficie conjunta FinOps $C^*(S_1, \\tau)$")
+    ax3.set_xlabel("Capacitat Capa Hot $S_1$ (TB)")
+    ax3.set_ylabel("Escala global d'SLA $\\tau$ (% de $T_{\\mathrm{base}}$)")
+    ax3.set_title("C) Superfície conjunta FinOps $C^*(S_1, \\tau)$")
 
     fig.suptitle(
-        "Sensibilidad de Acuerdos de Nivel de Servicio (SLA) y Gobernanza FinOps Conjunta",
+        "Sensibilitat dels Acords de Nivell de Servei (SLA) i Governança FinOps Conjunta",
         fontsize=12.8,
         fontweight="bold",
         y=0.99,
@@ -706,9 +730,25 @@ def run_experiments_stage(plots_only: bool = False, verbose: bool = True) -> dic
     milp_safe_union = solve_discrete_parquet_milp(model, pareto_filter="union")
     milp_safe_pareto = solve_discrete_parquet_milp(model, pareto_filter="strict")
 
+    ev_base = model.evaluate_solution(x_star, r_star)
+    naive_disc = dict(ev_base["discrete_projection"])
+    bench_lookup = pd.read_csv(RESULTS_DIR / "parquet_benchmark.csv").set_index("label")
+    emp_naive_cost = 0.0
+    for i_p in range(model.N):
+        for j_t in range(model.M):
+            if x_star[i_p, j_t] > 1e-6:
+                lbl = ev_base["codec_grid"][i_p][j_t]
+                rk = float(bench_lookup.loc[lbl, "compression_ratio"])
+                rcpu = float(bench_lookup.loc[lbl, "rel_cpu_cost"])
+                emp_naive_cost += (
+                    model.c_stor[j_t] * model.D[i_p] * x_star[i_p, j_t] / rk
+                    + model.f[i_p] * model.c_acc[j_t] * model.D[i_p] * x_star[i_p, j_t] * rcpu
+                )
+    naive_disc["empirical_pyarrow_cost_eur_month"] = float(emp_naive_cost)
+
     refinement_payload = {
         "continuous_optimum_eur_month": c_star,
-        "naive_nearest_projection": model.evaluate_solution(x_star, r_star)["discrete_projection"],
+        "naive_nearest_projection": naive_disc,
         "sla_safe_milp_all22": {
             k: v
             for k, v in milp_safe_all.items()

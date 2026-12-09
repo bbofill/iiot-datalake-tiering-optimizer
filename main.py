@@ -1,12 +1,12 @@
-"""Unified CLI pipeline for the IIoT Cloud Data Lake Tiering & Parquet Optimizer.
+"""CLI runner for the IIoT Cloud Data Lake storage tiering and Parquet compression model.
 
-Usage examples:
-    python3 main.py                           # Run full pipeline (calibration -> optimization -> experiments)
-    python3 main.py --step calibration        # Run Stage 1 only (deterministic curve_fit from benchmark CSV)
-    python3 main.py --step calibration --live-benchmark   # Run fresh 22-codec PyArrow disk benchmark
-    python3 main.py --step optimization       # Run Stage 2 only (multi-start SLSQP, trust-constr, AL-PGD, KKT)
-    python3 main.py --step experiments        # Run Stage 3 only (baselines, discrete MILP, sensitivity sweeps)
-    python3 main.py --step experiments --plots-only       # Regenerate Figures 5-8 from saved CSV/JSON
+Usage:
+    python3 main.py                           # Run full pipeline
+    python3 main.py --step calibration        # Fit alpha and beta from benchmark CSV
+    python3 main.py --step calibration --live-benchmark   # Re-run PyArrow disk benchmark
+    python3 main.py --step optimization       # Multi-start solvers, KKT check, and AL-PGD
+    python3 main.py --step experiments        # Baselines, discrete MILP, and sensitivity sweeps
+    python3 main.py --step experiments --plots-only       # Redraw Figures 5-8 from saved CSV/JSON
 """
 
 from __future__ import annotations
@@ -27,11 +27,7 @@ from src.run_optimization import run_optimization_stage
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="main.py",
-        description=(
-            "IIoT Cloud Data Lake Storage Tiering & Apache Parquet Compression Optimizer — "
-            "End-to-end reproducible calibration, biconvex NLP optimization, KKT validation, "
-            "and FinOps sensitivity pipeline."
-        ),
+        description="Run calibration, nonlinear optimization, and sensitivity experiments.",
     )
     parser.add_argument(
         "--step",
@@ -66,7 +62,7 @@ def main(argv: list[str] | None = None) -> int:
         t0 = time.perf_counter()
         cal = run_calibration(live_benchmark=args.live_benchmark, verbose=verbose)
         print(
-            f"[Stage 1 · Calibration] Completed in {time.perf_counter() - t0:.2f}s "
+            f"[1/3 Calibration] Done in {time.perf_counter() - t0:.2f}s "
             f"(alpha={cal['calibration']['alpha']:.6f}, beta={cal['calibration']['beta']:.6f}, "
             f"r_max={cal['calibration']['r_max']:.4f})\n"
         )
@@ -77,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
         c_star = opt["optimal_solution"]["C_star_eur_month"]
         gap = opt["duality_certificate"]["abs_duality_gap_eur"]
         print(
-            f"[Stage 2 · Optimization & KKT] Completed in {time.perf_counter() - t0:.2f}s "
+            f"[2/3 Optimization & KKT] Done in {time.perf_counter() - t0:.2f}s "
             f"(C*={c_star:.6f} EUR/month, duality_gap={gap:.3e} EUR)\n"
         )
 
@@ -90,7 +86,7 @@ def main(argv: list[str] | None = None) -> int:
             else f"S1_min={exp['exact_s1_min_feasible_TB']:.4f} TB"
         )
         print(
-            f"[Stage 3 · Baselines, MILP & Sensitivity] Completed in {time.perf_counter() - t0:.2f}s "
+            f"[3/3 Experiments & Sensitivity] Done in {time.perf_counter() - t0:.2f}s "
             f"({mode_info})\n"
         )
 

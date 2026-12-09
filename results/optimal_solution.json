@@ -197,7 +197,7 @@
       "active_allocations": [
         {
           "partition_id": "P1",
-          "partition_name": "Tiempo Real (0-24h)",
+          "partition_name": "Temps real (0-24h)",
           "tier_id": "T1",
           "tier_name": "Hot (NVMe / S3 Standard)",
           "x_ij": 0.9999999998444731,
@@ -210,7 +210,7 @@
         },
         {
           "partition_id": "P2",
-          "partition_name": "Operativo (1-3d)",
+          "partition_name": "Operatiu (1-3d)",
           "tier_id": "T1",
           "tier_name": "Hot (NVMe / S3 Standard)",
           "x_ij": 0.9999999997904911,
@@ -223,7 +223,7 @@
         },
         {
           "partition_id": "P3",
-          "partition_name": "Diagnostico Semanal (3-7d)",
+          "partition_name": "Diagnòstic setmanal (3-7d)",
           "tier_id": "T1",
           "tier_name": "Hot (NVMe / S3 Standard)",
           "x_ij": 0.9999999993123905,
@@ -236,7 +236,7 @@
         },
         {
           "partition_id": "P4",
-          "partition_name": "Tendencias Mensuales (1-4sem)",
+          "partition_name": "Tendències mensuals (1-4set)",
           "tier_id": "T1",
           "tier_name": "Hot (NVMe / S3 Standard)",
           "x_ij": 0.9207067874877416,
@@ -249,7 +249,7 @@
         },
         {
           "partition_id": "P4",
-          "partition_name": "Tendencias Mensuales (1-4sem)",
+          "partition_name": "Tendències mensuals (1-4set)",
           "tier_id": "T2",
           "tier_name": "Warm (S3 Infrequent Access)",
           "x_ij": 0.07929321235534809,
@@ -262,7 +262,7 @@
         },
         {
           "partition_id": "P5",
-          "partition_name": "Archivo Historico (>1mes)",
+          "partition_name": "Arxiu històric (>1mes)",
           "tier_id": "T3",
           "tier_name": "Cold (S3 Glacier Archive)",
           "x_ij": 0.9999999498323817,

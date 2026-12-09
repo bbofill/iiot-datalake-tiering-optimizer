@@ -8,6 +8,12 @@ version = "1.0.0"
 description = "Biconvex multi-tier storage allocation and Apache Parquet compression optimizer for IIoT Cloud Data Lakes"
 readme = "README.md"
 requires-python = ">=3.9"
+authors = [
+    {name = "Blai Bofill Butinyà"},
+    {name = "Carlos Farres Lozano"},
+    {name = "David Carrillo Maíllo"},
+    {name = "Aiman El Yahyaoui Lazaar"},
+]
 dependencies = [
     "numpy>=1.26.0",
     "pandas>=2.1.0",

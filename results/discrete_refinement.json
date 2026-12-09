@@ -35,7 +35,8 @@
     "cost_delta_pct": 5.137054207479723,
     "max_capacity_violation_TB": 0.0,
     "max_sla_violation_s": 5.351061824634414,
-    "feasible_within_1e-2": false
+    "feasible_within_1e-2": false,
+    "empirical_pyarrow_cost_eur_month": 238.96727679138954
   },
   "sla_safe_milp_all22": {
     "feasible": true,

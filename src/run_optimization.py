@@ -118,9 +118,9 @@ def _save_figures(
     ax1.set_ylim(y_min, y_max)
     ax1.set_xticks(start_ids)
     ax1.set_xticklabels([f"MS{i}" for i in start_ids])
-    ax1.set_xlabel("Punto inicial (Multi-Start)")
-    ax1.set_ylabel("Coste mensual final (€/mes)")
-    ax1.set_title("A) Coste final por punto inicial (10 ejecuciones)")
+    ax1.set_xlabel("Punt inicial (Multi-Start)")
+    ax1.set_ylabel("Cost mensual final (€/mes)")
+    ax1.set_title("A) Cost final per punt inicial (10 execucions)")
     ax1.grid(axis="y", linestyle=":", alpha=0.45)
     ax1.legend(loc="upper right", fontsize=8.5, frameon=True)
 
@@ -156,14 +156,14 @@ def _save_figures(
             label=f"{label} ({rep['nit']} it., {rep['time_s'] * 1000:.1f} ms)",
         )
 
-    ax2.set_xlabel("Iteración")
-    ax2.set_ylabel(r"Brecha $|C^{(k)} - C^*|$ (€/mes, escala log)")
-    ax2.set_title("B) Convergencia al óptimo global (mejor ejecución)")
+    ax2.set_xlabel("Iteració")
+    ax2.set_ylabel(r"Diferència $|C^{(k)} - C^*|$ (€/mes, escala log)")
+    ax2.set_title("B) Convergència a l'òptim global (millor execució)")
     ax2.grid(True, which="both", linestyle=":", alpha=0.4)
     ax2.legend(loc="upper right", fontsize=8.5, frameon=True)
 
     fig.suptitle(
-        "Resolución Numérica Biconvexa: Multi-Start y Comparativa de Solvers",
+        "Resolució Numèrica Biconvexa: Multi-Start i Comparativa de Solvers",
         fontsize=12.5,
         fontweight="bold",
         y=0.98,
@@ -195,7 +195,7 @@ def _save_figures(
             label=tier_short[j],
         )
         for i in range(model.N):
-            if vals[i] >= 5.0:
+            if vals[i] >= 15.0:
                 codec_lbl = evaluation["codec_grid"][i][j]
                 txt = f"{vals[i]:.1f}%\n(r={best_r[i, j]:.2f}, {codec_lbl})"
                 ax1.text(
@@ -210,27 +210,29 @@ def _save_figures(
                 )
         left += vals
 
-    # Annotate small positive splits (< 5%) outside/at boundary if needed
+    # Annotate narrow positive splits (< 15%) cleanly to the right of the 100% bar
     for i in range(model.N):
         for j in range(model.M):
             pct = 100.0 * best_x[i, j]
-            if 0.01 < pct < 5.0:
+            if 0.01 < pct < 15.0:
                 codec_lbl = evaluation["codec_grid"][i][j]
                 ax1.text(
-                    101.5,
+                    101.8,
                     y_pos[i],
-                    f"{tier_short[j]}: {pct:.1f}% (r={best_r[i, j]:.2f}, {codec_lbl})",
+                    f"{tier_short[j]}: {pct:.1f}%\n(r={best_r[i, j]:.2f}, {codec_lbl})",
                     va="center",
-                    fontsize=7.5,
-                    color="#1f2937",
+                    ha="left",
+                    fontsize=7.4,
+                    fontweight="bold",
+                    color="#92400e" if j == 1 else "#1f2937",
                 )
 
     ax1.set_yticks(y_pos)
     ax1.set_yticklabels([f"{model.partition_ids[i]} ({model.D[i]:.1f} TB)" for i in range(model.N)])
     ax1.invert_yaxis()
-    ax1.set_xlim(0, 108)
-    ax1.set_xlabel("Asignación por capa (%)")
-    ax1.set_title("A) Reparto óptimo x* y factor de compresión r*", pad=24)
+    ax1.set_xlim(0, 128)
+    ax1.set_xlabel("Assignació per capa (%)")
+    ax1.set_title("A) Repartiment òptim x* i factor de compressió r*", pad=24)
     ax1.legend(
         loc="upper center",
         bbox_to_anchor=(0.5, 1.11),
@@ -258,8 +260,8 @@ def _save_figures(
     ax2.set_yticklabels(labels_b)
     ax2.invert_yaxis()
     ax2.set_xlim(0, 185)
-    ax2.set_xlabel("Uso de restricción (% del límite)")
-    ax2.set_title("B) Cuellos de botella activos y precios sombra KKT", pad=24)
+    ax2.set_xlabel("Ús de la restricció (% del límit)")
+    ax2.set_title("B) Colls d'ampolla actius i preus ombra KKT", pad=24)
     ax2.grid(axis="x", linestyle=":", alpha=0.4)
 
     for idx, (u, sh, unit) in enumerate(zip(utils_b, shadow_vals, shadow_units)):
@@ -271,13 +273,14 @@ def _save_figures(
             color = "#991b1b"
             weight = "bold"
         else:
-            annot = f"{u:.1f}%  (holgura)"
+            annot = f"{u:.1f}%  (marge)"
             color = "#334155"
             weight = "normal"
-        ax2.text(u + 1.8, y_b[idx], annot, va="center", fontsize=8.0, color=color, fontweight=weight)
+        x_txt = max(u + 1.8, 102.2) if u > 90.0 else u + 1.8
+        ax2.text(x_txt, y_b[idx], annot, va="center", fontsize=8.0, color=color, fontweight=weight)
 
     fig.suptitle(
-        f"Solución Óptima Global (C* = {evaluation['total_cost_eur_month']:.2f} €/mes) y Diagnóstico KKT",
+        f"Solució Òptima Global (C* = {evaluation['total_cost_eur_month']:.2f} €/mes) i Diagnòstic KKT",
         fontsize=12.5,
         fontweight="bold",
         y=0.98,

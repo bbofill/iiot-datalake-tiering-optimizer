@@ -74,35 +74,35 @@ def get_system_parameters() -> dict[str, Any]:
     partitions = [
         {
             "id": "P1",
-            "name": "Tiempo Real (0-24h)",
+            "name": "Temps real (0-24h)",
             "D": 0.5,
             "f": 60.0,
             "T": 15.0,
         },
         {
             "id": "P2",
-            "name": "Operativo (1-3d)",
+            "name": "Operatiu (1-3d)",
             "D": 1.0,
             "f": 30.0,
             "T": 35.0,
         },
         {
             "id": "P3",
-            "name": "Diagnostico Semanal (3-7d)",
+            "name": "Diagnòstic setmanal (3-7d)",
             "D": 1.5,
             "f": 12.0,
             "T": 100.0,
         },
         {
             "id": "P4",
-            "name": "Tendencias Mensuales (1-4sem)",
+            "name": "Tendències mensuals (1-4set)",
             "D": 3.0,
             "f": 4.0,
             "T": 250.0,
         },
         {
             "id": "P5",
-            "name": "Archivo Historico (>1mes)",
+            "name": "Arxiu històric (>1mes)",
             "D": 4.0,
             "f": 0.1,
             "T": 1500.0,
@@ -132,9 +132,9 @@ def get_system_parameters() -> dict[str, Any]:
                 "volume_capacity": "TB (decimal, 1 TB = 1000 GB)",
                 "bandwidth": "TB/s",
                 "latency_sla": "s",
-                "storage_cost": "EUR/(TB*mes)",
+                "storage_cost": "EUR/(TB*month)",
                 "access_cost": "EUR/TB",
-                "read_frequency": "lecturas/mes",
+                "read_frequency": "reads/month",
             },
         },
         "tiers": tiers,
@@ -456,14 +456,14 @@ def generate_figures(
     ax1.barh(sensors_short, cv_pct, color=colors, edgecolor="#1a202c", linewidth=0.4)
     ax1.invert_yaxis()
     ax1.set_xlim(0, cv_pct.max() * 1.12)
-    ax1.set_xlabel("Coeficiente de variación CV (%)")
-    ax1.set_title("Variabilidad de los 21 sensores (NASA CMAPSS FD001)")
+    ax1.set_xlabel("Coeficient de variació CV (%)")
+    ax1.set_title("Variabilitat dels 21 sensors (NASA CMAPSS FD001)")
     from matplotlib.patches import Patch
 
     ax1.legend(
         handles=[
-            Patch(facecolor="#2b6cb0", label="Sensor dinámico (15)"),
-            Patch(facecolor="#95a5a6", label="Sensor constante (6)"),
+            Patch(facecolor="#2b6cb0", label="Sensor dinàmic (15)"),
+            Patch(facecolor="#95a5a6", label="Sensor constant (6)"),
         ],
         loc="upper right",
         frameon=True,
@@ -475,24 +475,24 @@ def generate_figures(
     t_vals = [p["T"] for p in params["partitions"]]
 
     x_idx = np.arange(len(p_ids))
-    bars = ax2.bar(x_idx, d_vals, width=0.52, color="#3182ce", alpha=0.85, label="Volumen $D_i$ (TB/mes)")
+    bars = ax2.bar(x_idx, d_vals, width=0.52, color="#3182ce", alpha=0.85, label="Volum $D_i$ (TB/mes)")
     ax2.set_xticks(x_idx)
     ax2.set_xticklabels([f"{pid}\n(T={t:.0f}s)" for pid, t in zip(p_ids, t_vals)])
-    ax2.set_ylabel("Volumen mensual $D_i$ (TB)", color="#2b6cb0")
+    ax2.set_ylabel("Volum mensual $D_i$ (TB)", color="#2b6cb0")
     ax2.set_ylim(0, max(d_vals) * 1.25)
     for bar, d in zip(bars, d_vals):
         ax2.text(bar.get_x() + bar.get_width() / 2, d + 0.1, f"{d:.1f} TB", ha="center", va="bottom", fontsize=9)
 
     ax2_r = ax2.twinx()
     ax2_r.grid(False)
-    ax2_r.plot(x_idx, f_vals, color="#dd6b20", marker="o", linewidth=2.2, label="Frecuencia $f_i$ (lect./mes)")
-    ax2_r.set_ylabel("Frecuencia mensual $f_i$ (lecturas/mes)", color="#dd6b20")
+    ax2_r.plot(x_idx, f_vals, color="#dd6b20", marker="o", linewidth=2.2, label="Freqüència $f_i$ (lect./mes)")
+    ax2_r.set_ylabel("Freqüència mensual $f_i$ (lectures/mes)", color="#dd6b20")
     ax2_r.set_ylim(0, max(f_vals) * 1.18)
 
     lines_1, labels_1 = ax2.get_legend_handles_labels()
     lines_2, labels_2 = ax2_r.get_legend_handles_labels()
     ax2.legend(lines_1 + lines_2, labels_1 + labels_2, loc="upper center", frameon=True)
-    ax2.set_title("Perfil de las N=5 particiones (10 TB/mes, 5.000 turbinas)")
+    ax2.set_title("Perfil de les N=5 particions (10 TB/mes, 5.000 turbines)")
 
     fig.tight_layout()
     fig.savefig(figures_dir / "fig1_sensor_analysis.png", dpi=300, bbox_inches="tight")
@@ -505,7 +505,6 @@ def generate_figures(
     codec_styles = {
         "NONE": ("#1a202c", "s", "NONE (Pareto)"),
         "LZ4": ("#38a169", "^", "LZ4 (Pareto)"),
-        "SNAPPY": ("#3182ce", "D", "SNAPPY (Pareto)"),
         "ZSTD": ("#805ad5", "o", "ZSTD (Frontera Pareto)"),
     }
 
@@ -516,8 +515,8 @@ def generate_figures(
             "is_pareto_cpu",
             "alpha",
             "alpha_r2",
-            r"Ajuste empírico de $\alpha$ (Coste CPU amortizado)",
-            "Factor de coste CPU relativo",
+            r"Ajust empíric de $\alpha$ (Cost de CPU amortitzat)",
+            "Factor de cost de CPU relatiu",
             r"\alpha",
         ),
         (
@@ -526,8 +525,8 @@ def generate_figures(
             "is_pareto_read",
             "beta",
             "beta_r2",
-            r"Ajuste empírico de $\beta$ (Latencia de descompresión)",
-            "Factor de tiempo de lectura relativo",
+            r"Ajust empíric de $\beta$ (Latència de descompressió)",
+            "Factor de temps de lectura relatiu",
             r"\beta",
         ),
     ]:
@@ -540,7 +539,7 @@ def generate_figures(
                 marker="o",
                 s=30,
                 alpha=0.5,
-                label="Códecs dominados (Snappy, Zstd)",
+                label="Còdecs dominats (Snappy, Zstd)",
                 zorder=2,
             )
 
@@ -598,7 +597,7 @@ def generate_figures(
         )
         if y_col == "rel_read_time":
             ax.set_ylim(0.85, 4.6)
-        ax.set_xlabel("Factor de compresión $r = \\mathrm{Size}_{\\mathrm{NONE}} / \\mathrm{Size}_{\\mathrm{codec}}$")
+        ax.set_xlabel("Factor de compressió $r = \\mathrm{Size}_{\\mathrm{NONE}} / \\mathrm{Size}_{\\mathrm{codec}}$")
         ax.set_ylabel(ylabel)
         ax.set_title(title)
         ax.legend(loc="upper left", fontsize=8.2, frameon=True)

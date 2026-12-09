@@ -9,8 +9,8 @@
   "baselines_overview": [
     {
       "scenario_id": "B1_HOT_NONE",
-      "name": "100% Hot · Sin compresión (NONE)",
-      "category": "Baseline ingenuo",
+      "name": "100% Hot · Sense compressió (NONE)",
+      "category": "Baseline ingenu",
       "total_cost_eur_month": 275.2,
       "storage_cost_eur_month": 230.0,
       "access_cost_eur_month": 45.2,
@@ -26,8 +26,8 @@
     },
     {
       "scenario_id": "B2_HOT_ZSTD19",
-      "name": "100% Hot · Compresión máx. (ZSTD_19)",
-      "category": "Baseline ingenuo",
+      "name": "100% Hot · Compressió màx. (ZSTD_19)",
+      "category": "Baseline ingenu",
       "total_cost_eur_month": 243.44357703944382,
       "storage_cost_eur_month": 41.331226563556285,
       "access_cost_eur_month": 202.11235047588752,
@@ -43,8 +43,8 @@
     },
     {
       "scenario_id": "B3_WARM_NONE",
-      "name": "100% Warm · Sin compresión (NONE)",
-      "category": "Baseline ingenuo",
+      "name": "100% Warm · Sense compressió (NONE)",
+      "category": "Baseline ingenu",
       "total_cost_eur_month": 1029.0,
       "storage_cost_eur_month": 125.0,
       "access_cost_eur_month": 904.0,
@@ -60,8 +60,8 @@
     },
     {
       "scenario_id": "B4_COLD_NONE",
-      "name": "100% Cold · Sin compresión (NONE)",
-      "category": "Baseline ingenuo",
+      "name": "100% Cold · Sense compressió (NONE)",
+      "category": "Baseline ingenu",
       "total_cost_eur_month": 2748.0,
       "storage_cost_eur_month": 36.0,
       "access_cost_eur_month": 2712.0,
@@ -77,8 +77,8 @@
     },
     {
       "scenario_id": "B5_COLD_ZSTD19",
-      "name": "100% Cold · Compresión máx. (ZSTD_19)",
-      "category": "Baseline ingenuo",
+      "name": "100% Cold · Compressió màx. (ZSTD_19)",
+      "category": "Baseline ingenu",
       "total_cost_eur_month": 12133.210264015373,
       "storage_cost_eur_month": 6.469235462121854,
       "access_cost_eur_month": 12126.741028553251,
@@ -94,8 +94,8 @@
     },
     {
       "scenario_id": "B6_TIERING_NONE",
-      "name": "Tiering por antigüedad · Sin compresión",
-      "category": "Heurística estática",
+      "name": "Tiering per antiguitat · Sense compressió",
+      "category": "Heurística estàtica",
       "total_cost_eur_month": 693.03,
       "storage_cost_eur_month": 81.53,
       "access_cost_eur_month": 611.5,
@@ -111,8 +111,8 @@
     },
     {
       "scenario_id": "B7_UNIFORM_SNAPPY",
-      "name": "Tiering LP · Códec único (SNAPPY)",
-      "category": "Baseline factible (1 códec)",
+      "name": "Tiering LP · Còdec únic (SNAPPY)",
+      "category": "Baseline factible (1 còdec)",
       "total_cost_eur_month": 296.94083685782715,
       "storage_cost_eur_month": 50.1486228116574,
       "access_cost_eur_month": 246.79221404616973,
@@ -124,12 +124,12 @@
       "max_sla_violation_s": 0.0,
       "n_tiers_capacity_met": 3,
       "n_sla_partitions_met": 5,
-      "violations_summary": "Cumple todo (Factible)"
+      "violations_summary": "Compleix tot (Factible)"
     },
     {
       "scenario_id": "B7_UNIFORM_LZ4",
-      "name": "Tiering LP · Códec único (LZ4)",
-      "category": "Baseline factible (1 códec)",
+      "name": "Tiering LP · Còdec únic (LZ4)",
+      "category": "Baseline factible (1 còdec)",
       "total_cost_eur_month": 285.62269944966647,
       "storage_cost_eur_month": 45.618223862856404,
       "access_cost_eur_month": 240.0044755868101,
@@ -141,12 +141,12 @@
       "max_sla_violation_s": 0.0,
       "n_tiers_capacity_met": 3,
       "n_sla_partitions_met": 5,
-      "violations_summary": "Cumple todo (Factible)"
+      "violations_summary": "Compleix tot (Factible)"
     },
     {
       "scenario_id": "OPT_DISC_NAIVE",
-      "name": "Proyección discreta ingenua (redondeo cercano)",
-      "category": "Refinamiento Parquet",
+      "name": "Projecció discreta ingènua (arrodoniment proper)",
+      "category": "Refinament Parquet",
       "total_cost_eur_month": 192.83048256237723,
       "storage_cost_eur_month": 35.80973383305247,
       "access_cost_eur_month": 157.02074872932477,
@@ -162,8 +162,8 @@
     },
     {
       "scenario_id": "OPT_DISC_SAFE_ALL",
-      "name": "Óptimo Discreto SLA-Safe (MILP Parquet)",
-      "category": "Refinamiento Parquet",
+      "name": "Òptim Discret SLA-Safe (MILP Parquet)",
+      "category": "Refinament Parquet",
       "total_cost_eur_month": 189.50401559569093,
       "storage_cost_eur_month": 40.977209208453964,
       "access_cost_eur_month": 148.52680638723697,
@@ -175,12 +175,12 @@
       "max_sla_violation_s": 0.0,
       "n_tiers_capacity_met": 3,
       "n_sla_partitions_met": 5,
-      "violations_summary": "Cumple todo (Factible)"
+      "violations_summary": "Compleix tot (Factible)"
     },
     {
       "scenario_id": "OPT_DISC_PARETO",
-      "name": "Óptimo Discreto Pareto-Estricto (5 códecs)",
-      "category": "Refinamiento Parquet",
+      "name": "Òptim Discret Pareto-Estricte (5 còdecs)",
+      "category": "Refinament Parquet",
       "total_cost_eur_month": 201.58679351926207,
       "storage_cost_eur_month": 45.43774278695231,
       "access_cost_eur_month": 156.14905073230977,
@@ -192,12 +192,12 @@
       "max_sla_violation_s": 0.0,
       "n_tiers_capacity_met": 3,
       "n_sla_partitions_met": 5,
-      "violations_summary": "Cumple todo (Factible)"
+      "violations_summary": "Compleix tot (Factible)"
     },
     {
       "scenario_id": "OPT_CONT_GLOBAL",
-      "name": "Óptimo Global Continuo (Modelo Biconvexo)",
-      "category": "Óptimo de referencia",
+      "name": "Òptim Global Continu (Model Biconvex)",
+      "category": "Òptim de referència",
       "total_cost_eur_month": 183.4086792862214,
       "storage_cost_eur_month": 37.04426640099855,
       "access_cost_eur_month": 146.36441288522283,
@@ -209,7 +209,7 @@
       "max_sla_violation_s": 0.0,
       "n_tiers_capacity_met": 3,
       "n_sla_partitions_met": 5,
-      "violations_summary": "Cumple todo (Factible)"
+      "violations_summary": "Compleix tot (Factible)"
     }
   ],
   "discrete_refinement": {
@@ -249,7 +249,8 @@
       "cost_delta_pct": 5.137054207479723,
       "max_capacity_violation_TB": 0.0,
       "max_sla_violation_s": 5.351061824634414,
-      "feasible_within_1e-2": false
+      "feasible_within_1e-2": false,
+      "empirical_pyarrow_cost_eur_month": 238.96727679138954
     },
     "sla_safe_milp_all22": {
       "feasible": true,

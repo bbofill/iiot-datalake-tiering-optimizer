@@ -317,7 +317,7 @@ def evaluate_baselines(
                 "max_sla_violation_s": float(ev["max_sla_violation_s"]),
                 "n_sla_partitions_met": int(model.N - n_sla_viol),
                 "n_tiers_capacity_met": int(model.M - n_cap_viol),
-                "violations_summary": "Cumple todo (Factible)" if is_feas else ", ".join(violated_items),
+                "violations_summary": "Compleix tot (Factible)" if is_feas else ", ".join(violated_items),
                 "tier_raw_TB": ev["tier_raw_volume_TB"],
                 "tier_compressed_TB": ev["tier_compressed_volume_TB"],
                 "partition_latency_s": ev["partition_latency_s"],
@@ -329,9 +329,9 @@ def evaluate_baselines(
     x_hot[:, 0] = 1.0
     _record(
         "B1_HOT_NONE",
-        "100% Hot · Sin compresión (NONE)",
-        "Baseline ingenuo",
-        "Todo el Data Lake (10 TB) en NVMe/S3 Standard sin comprimir (r=1.0).",
+        "100% Hot · Sense compressió (NONE)",
+        "Baseline ingenu",
+        "Tot el Data Lake (10 TB) a NVMe/S3 Standard sense comprimir (r=1.0).",
         x_hot,
         np.ones((model.N, model.M), dtype=float),
     )
@@ -339,9 +339,9 @@ def evaluate_baselines(
     # B2: 100% Hot, Maximum compression (ZSTD_19, r=r_max)
     _record(
         "B2_HOT_ZSTD19",
-        "100% Hot · Compresión máx. (ZSTD_19)",
-        "Baseline ingenuo",
-        "Todo el Data Lake en capa Hot aplicando ZSTD nivel 19 (r=5.5648).",
+        "100% Hot · Compressió màx. (ZSTD_19)",
+        "Baseline ingenu",
+        "Tot el Data Lake a la capa Hot aplicant ZSTD nivell 19 (r=5.5648).",
         x_hot,
         np.full((model.N, model.M), model.r_max, dtype=float),
     )
@@ -351,9 +351,9 @@ def evaluate_baselines(
     x_warm[:, 1] = 1.0
     _record(
         "B3_WARM_NONE",
-        "100% Warm · Sin compresión (NONE)",
-        "Baseline ingenuo",
-        "Todo el Data Lake en S3 Infrequent Access sin comprimir (r=1.0).",
+        "100% Warm · Sense compressió (NONE)",
+        "Baseline ingenu",
+        "Tot el Data Lake a S3 Infrequent Access sense comprimir (r=1.0).",
         x_warm,
         np.ones((model.N, model.M), dtype=float),
     )
@@ -363,9 +363,9 @@ def evaluate_baselines(
     x_cold[:, 2] = 1.0
     _record(
         "B4_COLD_NONE",
-        "100% Cold · Sin compresión (NONE)",
-        "Baseline ingenuo",
-        "Todo el Data Lake archivado en Glacier sin comprimir (r=1.0).",
+        "100% Cold · Sense compressió (NONE)",
+        "Baseline ingenu",
+        "Tot el Data Lake arxivat a Glacier sense comprimir (r=1.0).",
         x_cold,
         np.ones((model.N, model.M), dtype=float),
     )
@@ -373,9 +373,9 @@ def evaluate_baselines(
     # B5: 100% Cold, Maximum compression (ZSTD_19, r=r_max)
     _record(
         "B5_COLD_ZSTD19",
-        "100% Cold · Compresión máx. (ZSTD_19)",
-        "Baseline ingenuo",
-        "Todo el Data Lake en Glacier con compresión máxima ZSTD_19 (r=5.5648).",
+        "100% Cold · Compressió màx. (ZSTD_19)",
+        "Baseline ingenu",
+        "Tot el Data Lake a Glacier amb compressió màxima ZSTD_19 (r=5.5648).",
         x_cold,
         np.full((model.N, model.M), model.r_max, dtype=float),
     )
@@ -394,9 +394,9 @@ def evaluate_baselines(
     )
     _record(
         "B6_TIERING_NONE",
-        "Tiering por antigüedad · Sin compresión",
-        "Heurística estática",
-        " llenado secuencial Hot->Warm->Cold por antigüedad respetando S_j con r=1.0.",
+        "Tiering per antiguitat · Sense compressió",
+        "Heurística estàtica",
+        "Ompliment seqüencial Hot->Warm->Cold per antiguitat respectant S_j amb r=1.0.",
         x_greedy_nocomp,
         np.ones((model.N, model.M), dtype=float),
     )
@@ -408,9 +408,9 @@ def evaluate_baselines(
         if lp_res["feasible"]:
             _record(
                 f"B7_UNIFORM_{codec_lbl}",
-                f"Tiering LP · Códec único ({codec_lbl})",
-                "Baseline factible (1 códec)",
-                f"Reparto óptimo por capas fijando un único códec corporativo {codec_lbl} (r={c_info['ratio']:.2f}).",
+                f"Tiering LP · Còdec únic ({codec_lbl})",
+                "Baseline factible (1 còdec)",
+                f"Repartiment òptim per capes fixant un únic còdec {codec_lbl} (r={c_info['ratio']:.2f}).",
                 lp_res["x"],
                 lp_res["r"],
             )
@@ -422,9 +422,9 @@ def evaluate_baselines(
     )
     _record(
         "OPT_DISC_NAIVE",
-        "Proyección discreta ingenua (redondeo cercano)",
-        "Refinamiento Parquet",
-        "Redondeo al códec más cercano sin reajustar fronteras SLA (viola SLA P2 en +5.35 s).",
+        "Projecció discreta ingènua (arrodoniment proper)",
+        "Refinament Parquet",
+        "Arrodoniment al còdec més proper sense reajustar fronteres SLA (viola SLA P2 en +5.35 s).",
         x_star,
         r_naive,
     )
@@ -434,9 +434,9 @@ def evaluate_baselines(
     if milp_all["feasible"]:
         _record(
             "OPT_DISC_SAFE_ALL",
-            "Óptimo Discreto SLA-Safe (MILP Parquet)",
-            "Refinamiento Parquet",
-            "Selección discreta exacta de códecs Parquet y reajuste LP de x garantizando 100% SLA.",
+            "Òptim Discret SLA-Safe (MILP Parquet)",
+            "Refinament Parquet",
+            "Selecció discreta exacta de còdecs Parquet i reajust LP de x garantint el 100% dels SLAs.",
             milp_all["x"],
             milp_all["r"],
         )
@@ -446,9 +446,9 @@ def evaluate_baselines(
     if milp_pareto["feasible"]:
         _record(
             "OPT_DISC_PARETO",
-            "Óptimo Discreto Pareto-Estricto (5 códecs)",
-            "Refinamiento Parquet",
-            "Selección discreta restringida a la frontera Pareto estricta (NONE, LZ4, ZSTD_11/18/19).",
+            "Òptim Discret Pareto-Estricte (5 còdecs)",
+            "Refinament Parquet",
+            "Selecció discreta restringida a la frontera Pareto estricta (NONE, LZ4, ZSTD_11/18/19).",
             milp_pareto["x"],
             milp_pareto["r"],
         )
@@ -456,9 +456,9 @@ def evaluate_baselines(
     # Continuous Global Optimum C*
     _record(
         "OPT_CONT_GLOBAL",
-        "Óptimo Global Continuo (Modelo Biconvexo)",
-        "Óptimo de referencia",
-        "Solución óptima global certificada por dualidad Lagrangiana (C* = 183.41 €/mes).",
+        "Òptim Global Continu (Model Biconvex)",
+        "Òptim de referència",
+        "Solució òptima global certificada per dualitat Lagrangiana (C* = 183.41 €/mes).",
         x_star,
         r_star,
     )

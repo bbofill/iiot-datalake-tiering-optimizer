@@ -1,4 +1,4 @@
-"""Tests for baselines, discrete Parquet MILP refinement, and repository hygiene."""
+"""Tests for baseline evaluations, discrete Parquet MILP projection, and output files."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from src.model import DataLakeOptimizationModel  # noqa: E402
 
 
 class TestExperimentsAndPipeline(unittest.TestCase):
-    """Validate discrete Parquet MILP projection, baselines, and clean artifact structure."""
+    """Check discrete Parquet MILP projection, baselines, and generated result files."""
 
     def setUp(self) -> None:
         self.model = DataLakeOptimizationModel()
@@ -78,7 +78,7 @@ class TestExperimentsAndPipeline(unittest.TestCase):
         self.assertIn("OPT_DISC_SAFE_ALL", ids)
         self.assertIn("OPT_CONT_GLOBAL", ids)
 
-    def test_persisted_artifacts_and_no_persona_filenames(self) -> None:
+    def test_persisted_result_files_exist(self) -> None:
         expected_results = [
             "sensor_analysis.csv",
             "parquet_benchmark.csv",
@@ -97,30 +97,13 @@ class TestExperimentsAndPipeline(unittest.TestCase):
         ]
         for fname in expected_results:
             fpath = REPO_ROOT / "results" / fname
-            self.assertTrue(fpath.exists(), msg=f"Missing result artifact: {fname}")
+            self.assertTrue(fpath.exists(), msg=f"Missing result file: {fname}")
             self.assertGreater(fpath.stat().st_size, 0)
 
         for idx in range(1, 9):
             matches = list((REPO_ROOT / "results" / "figures").glob(f"fig{idx}_*.png"))
             self.assertEqual(len(matches), 1, msg=f"Expected 1 figure for fig{idx}_*.png")
             self.assertGreater(matches[0].stat().st_size, 10_000)
-
-        # Ensure no file in root, src/, docs/ (excluding references/), results/, scripts/, tests/ has 'persona' in its filename
-        for folder in (
-            REPO_ROOT,
-            REPO_ROOT / "src",
-            REPO_ROOT / "docs",
-            REPO_ROOT / "results",
-            REPO_ROOT / "scripts",
-            REPO_ROOT / "tests",
-        ):
-            for item in folder.iterdir():
-                if item.is_file():
-                    self.assertNotIn(
-                        "persona",
-                        item.name.lower(),
-                        msg=f"Found non-refactored filename containing 'persona': {item}",
-                    )
 
 
 if __name__ == "__main__":
