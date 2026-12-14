@@ -1,830 +1,279 @@
-"""Baseline scenarios, SLA-aware discrete Parquet MILP refinement, and sensitivity sweeps."""
+"""Experiments: baselines, refinament discret a còdecs reals i sensibilitat."""
 
-from __future__ import annotations
-
+import json
 from pathlib import Path
-from typing import Any
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy.optimize import Bounds, LinearConstraint, linprog, milp
 
 import config_params as cp
-from src.model import DataLakeOptimizationModel
+from src.model import DataLakeModel
 from src.solvers import solve_datalake_optimization
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
+FIG_DIR = RESULTS_DIR / "figures"
 
 
-def solve_fixed_compression_lp(
-    model: DataLakeOptimizationModel,
-    r_fixed: float | np.ndarray,
-) -> dict[str, Any]:
-    """Solve the exact Linear Program over x when compression r is fixed."""
-    if np.ndim(r_fixed) == 0:
-        r_mat = np.full((model.N, model.M), float(r_fixed), dtype=float)
-    else:
-        r_mat = np.asarray(r_fixed, dtype=float).reshape(model.N, model.M)
+def _eval_fixed(model, x, r, label):
+    """Avalua una estratègia fixa (cost, emmagatzematge, accés i violacions)."""
+    z = model.pack(x, r)
+    stor, acc, tot = model.cost_breakdown(z)
+    cap_use = np.sum(model.D[:, None] * x / r, axis=0)
+    lat_use = np.sum(x * (model.L[None, :] + (model.D[:, None] / model.B[None, :]) * (1.0 + model.beta * (r - 1.0) ** 2)), axis=1)
+    cap_v = float(np.max(np.maximum(0.0, cap_use - model.S)))
+    lat_v = float(np.max(np.maximum(0.0, lat_use - model.T)))
+    return {"strategy": label, "storage_eur": stor, "access_eur": acc, "total_eur": tot, "feasible": (cap_v < 1e-4 and lat_v < 1e-4), "cap_viol_TB": cap_v, "sla_viol_s": lat_v}
 
-    c_mat = (
-        model.c_stor[None, :] * (model.D[:, None] / r_mat)
-        + (model.f * model.D)[:, None]
-        * model.c_acc[None, :]
-        * (1.0 + model.alpha * (r_mat - 1.0) ** 2)
-    )
 
-    n_x = model.N * model.M
-    a_eq = np.zeros((model.N, n_x), dtype=float)
-    for i in range(model.N):
-        a_eq[i, i * model.M : (i + 1) * model.M] = 1.0
-    b_eq = np.ones(model.N, dtype=float)
+def solve_fixed_codec_lp(model, ratio, label):
+    """Optimitza només el repartiment x amb Programació Lineal per a un còdec fix."""
+    r = np.full((model.N, model.M), ratio)
+    c_mat = model.c_stor[None, :] * (model.D[:, None] / r) + (model.f * model.D)[:, None] * model.c_acc[None, :] * (1.0 + model.alpha * (r - 1.0) ** 2)
+    A_eq = model.jac_cov()[:, : model.N * model.M]
+    b_eq = np.ones(model.N)
 
-    a_ub_rows: list[np.ndarray] = []
-    b_ub_vals: list[float] = []
-
+    A_ub = []
+    b_ub = []
     for j in range(model.M):
-        row = np.zeros(n_x, dtype=float)
+        row = np.zeros(model.N * model.M)
         for i in range(model.N):
-            row[i * model.M + j] = model.D[i] / r_mat[i, j]
-        a_ub_rows.append(row)
-        b_ub_vals.append(float(model.S[j]))
-
-    lat_mat = model.L[None, :] + (model.D[:, None] / model.B[None, :]) * (
-        1.0 + model.beta * (r_mat - 1.0) ** 2
-    )
+            row[i * model.M + j] = model.D[i] / ratio
+        A_ub.append(row)
+        b_ub.append(model.S[j])
     for i in range(model.N):
-        row = np.zeros(n_x, dtype=float)
-        row[i * model.M : (i + 1) * model.M] = lat_mat[i]
-        a_ub_rows.append(row)
-        b_ub_vals.append(float(model.T[i]))
+        row = np.zeros(model.N * model.M)
+        for j in range(model.M):
+            row[i * model.M + j] = model.L[j] + (model.D[i] / model.B[j]) * (1.0 + model.beta * (ratio - 1.0) ** 2)
+        A_ub.append(row)
+        b_ub.append(model.T[i])
 
-    res = linprog(
-        c_mat.ravel(),
-        A_ub=np.asarray(a_ub_rows, dtype=float),
-        b_ub=np.asarray(b_ub_vals, dtype=float),
-        A_eq=a_eq,
-        b_eq=b_eq,
-        bounds=(0.0, 1.0),
-        method="highs",
-    )
+    res = linprog(c_mat.ravel(), A_ub=np.array(A_ub), b_ub=np.array(b_ub), A_eq=A_eq, b_eq=b_eq, bounds=(0.0, 1.0), method="highs")
     if not res.success:
-        return {
-            "feasible": False,
-            "message": str(res.message),
-            "x": None,
-            "r": r_mat,
-            "evaluation": None,
-        }
+        return {"strategy": label, "storage_eur": np.nan, "access_eur": np.nan, "total_eur": np.nan, "feasible": False, "cap_viol_TB": np.nan, "sla_viol_s": np.nan}
+    return _eval_fixed(model, res.x.reshape(model.N, model.M), r, label)
+
+
+def evaluate_baselines(model, x_opt, r_opt, c_opt):
+    """Compara l'òptim global contra estratègies fixes (Hot, Warm, Cold, 1 còdec)."""
+    N, M = model.N, model.M
+    ones = np.ones((N, M))
+    x_hot = np.zeros((N, M)); x_hot[:, 0] = 1.0
+    x_warm = np.zeros((N, M)); x_warm[:, 1] = 1.0
+    x_cold = np.zeros((N, M)); x_cold[:, 2] = 1.0
+    x_stat = np.array([[1, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 1]], dtype=float)
+
+    rows = [
+        _eval_fixed(model, x_hot, ones, "B1: 100% Hot (NONE)"),
+        _eval_fixed(model, x_hot, np.full((N, M), cp.R_MAX), "B2: 100% Hot (ZSTD_19)"),
+        _eval_fixed(model, x_warm, ones, "B3: 100% Warm (NONE)"),
+        _eval_fixed(model, x_cold, ones, "B4: 100% Cold (NONE)"),
+        _eval_fixed(model, x_cold, np.full((N, M), cp.R_MAX), "B5: 100% Cold (ZSTD_19)"),
+        _eval_fixed(model, x_stat, ones, "B6: Tiering estàtic (NONE)"),
+        solve_fixed_codec_lp(model, 2.3809128885612485, "B7a: LP Còdec únic SNAPPY"),
+        solve_fixed_codec_lp(model, 2.7075956711460134, "B7b: LP Còdec únic LZ4"),
+        _eval_fixed(model, x_opt, r_opt, "OPT-Cont: Òptim global"),
+    ]
+    df = pd.DataFrame(rows)
+    df["saving_vs_opt_pct"] = (c_opt - df["total_eur"]) / df["total_eur"] * 100.0
+    df.to_csv(RESULTS_DIR / "baselines_comparison.csv", index=False)
+    return df
+
+
+def solve_discrete_milp(model):
+    """Tria un còdec real (de la frontera de Pareto) per a cada parell sense violar SLAs."""
+    df_b = pd.read_csv(RESULTS_DIR / "parquet_benchmark.csv")
+    pareto = df_b[df_b["is_pareto_read"]].sort_values("compression_ratio").reset_index(drop=True)
+    K = len(pareto)
+    N, M = model.N, model.M
+    n_vars = N * M * K
+
+    # Variables x_{i,j,k} (fracció de partició i a capa j amb còdec k) i y_{i,j,k} (binària)
+    c_x = np.zeros(n_vars)
+    ratios = pareto["compression_ratio"].to_numpy()
+    for i in range(N):
+        for j in range(M):
+            for k in range(K):
+                idx = (i * M + j) * K + k
+                r = ratios[k]
+                c_x[idx] = model.c_stor[j] * (model.D[i] / r) + model.f[i] * model.c_acc[j] * model.D[i] * (1.0 + model.alpha * (r - 1.0) ** 2)
+
+    c_full = np.concatenate([c_x, np.zeros(n_vars)])
+    integrality = np.concatenate([np.zeros(n_vars), np.ones(n_vars)])
+    bounds = Bounds(np.zeros(2 * n_vars), np.ones(2 * n_vars))
+
+    A_rows, lb_rows, ub_rows = [], [], []
+    # 1. Cobertura: sum_{j,k} x_{i,j,k} = 1
+    for i in range(N):
+        row = np.zeros(2 * n_vars)
+        row[i * M * K : (i + 1) * M * K] = 1.0
+        A_rows.append(row); lb_rows.append(1.0); ub_rows.append(1.0)
+    # 2. Un sol còdec per parell (i,j): sum_k y_{i,j,k} = 1 i x_{i,j,k} <= y_{i,j,k}
+    for i in range(N):
+        for j in range(M):
+            row = np.zeros(2 * n_vars)
+            base = (i * M + j) * K
+            row[n_vars + base : n_vars + base + K] = 1.0
+            A_rows.append(row); lb_rows.append(1.0); ub_rows.append(1.0)
+            for k in range(K):
+                r_link = np.zeros(2 * n_vars)
+                r_link[base + k] = 1.0
+                r_link[n_vars + base + k] = -1.0
+                A_rows.append(r_link); lb_rows.append(-np.inf); ub_rows.append(0.0)
+    # 3. Capacitat S_j
+    for j in range(M):
+        row = np.zeros(2 * n_vars)
+        for i in range(N):
+            for k in range(K):
+                row[(i * M + j) * K + k] = model.D[i] / ratios[k]
+        A_rows.append(row); lb_rows.append(-np.inf); ub_rows.append(model.S[j])
+    # 4. Temps SLA T_i
+    for i in range(N):
+        row = np.zeros(2 * n_vars)
+        for j in range(M):
+            for k in range(K):
+                row[(i * M + j) * K + k] = model.L[j] + (model.D[i] / model.B[j]) * (1.0 + model.beta * (ratios[k] - 1.0) ** 2)
+        A_rows.append(row); lb_rows.append(-np.inf); ub_rows.append(model.T[i])
+
+    res = milp(c=c_full, integrality=integrality, bounds=bounds, constraints=LinearConstraint(np.array(A_rows), lb_rows, ub_rows))
+    x_sol = res.x[:n_vars].reshape(N, M, K)
+    y_sol = res.x[n_vars:].reshape(N, M, K)
+
+    alloc = []
+    for i in range(N):
+        for j in range(M):
+            frac = float(np.sum(x_sol[i, j]))
+            if frac > 1e-4:
+                k_sel = int(np.argmax(y_sol[i, j]))
+                alloc.append({"partition": cp.PARTITION_IDS[i], "tier": cp.TIER_IDS[j], "x_ij": frac, "codec": str(pareto.loc[k_sel, "label"]), "ratio": float(ratios[k_sel])})
+
+    out = {"model_cost_eur_month": float(res.fun), "allocations": alloc}
+    (RESULTS_DIR / "discrete_refinement.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
+    return out
+
 
-    x_opt = np.clip(res.x.reshape(model.N, model.M), 0.0, 1.0)
-    ev = model.evaluate_solution(x_opt, r_mat)
-    return {
-        "feasible": True,
-        "message": str(res.message),
-        "x": x_opt,
-        "r": r_mat,
-        "evaluation": ev,
-    }
-
-
-def solve_discrete_parquet_milp(
-    model: DataLakeOptimizationModel,
-    pareto_filter: str = "none",
-    benchmark_csv: Path | None = None,
-) -> dict[str, Any]:
-    """Solve an exact MILP selecting 1 real Apache Parquet codec per (i, j) while respecting SLAs.
-
-    Eliminates the SLA boundary violation produced by naive nearest-codec rounding
-    (+5.35 s violation on P2 when rounding r_{2,1}^*=3.85 up to ZSTD_2 r=4.32).
-
-    Parameters
-    ----------
-    model : DataLakeOptimizationModel
-        Calibrated optimization model instance.
-    pareto_filter : {"none", "union", "strict"}
-        - "none": all 22 benchmarked Parquet configurations.
-        - "union": codecs on either CPU or Read Pareto frontier (11 configs).
-        - "strict": codecs simultaneously Pareto-optimal in CPU and Read latency (5 configs).
-    benchmark_csv : Path | None
-        Optional path to ``results/parquet_benchmark.csv`` for empirical cost cross-evaluation.
-    """
-    csv_path = benchmark_csv or (REPO_ROOT / "results" / "parquet_benchmark.csv")
-    bench_df = pd.read_csv(csv_path)
-
-    if pareto_filter == "union":
-        mask = (bench_df["is_pareto_cpu"] | bench_df["is_pareto_read"]).to_numpy()
-    elif pareto_filter == "strict":
-        mask = (bench_df["is_pareto_cpu"] & bench_df["is_pareto_read"]).to_numpy()
-    elif pareto_filter == "none":
-        mask = np.ones(len(bench_df), dtype=bool)
-    else:
-        raise ValueError(f"Unknown pareto_filter={pareto_filter!r}")
-
-    sub = bench_df.loc[mask].reset_index(drop=True)
-    ratios = sub["compression_ratio"].to_numpy(dtype=float)
-    labels = sub["label"].astype(str).tolist()
-    rel_cpu = sub["rel_cpu_cost"].to_numpy(dtype=float)
-    rel_read = sub["rel_read_time"].to_numpy(dtype=float)
-    n_k = len(sub)
-
-    c_mod = np.zeros((model.N, model.M, n_k), dtype=float)
-    c_emp = np.zeros((model.N, model.M, n_k), dtype=float)
-    cap_ijk = np.zeros((model.N, model.M, n_k), dtype=float)
-    lat_mod = np.zeros((model.N, model.M, n_k), dtype=float)
-    lat_emp = np.zeros((model.N, model.M, n_k), dtype=float)
-
-    for i in range(model.N):
-        for j in range(model.M):
-            for k in range(n_k):
-                rk = ratios[k]
-                stor_term = model.c_stor[j] * model.D[i] / rk
-                c_mod[i, j, k] = stor_term + model.f[i] * model.c_acc[j] * model.D[i] * (
-                    1.0 + model.alpha * (rk - 1.0) ** 2
-                )
-                c_emp[i, j, k] = stor_term + model.f[i] * model.c_acc[j] * model.D[i] * rel_cpu[k]
-                cap_ijk[i, j, k] = model.D[i] / rk
-                lat_mod[i, j, k] = model.L[j] + (model.D[i] / model.B[j]) * (
-                    1.0 + model.beta * (rk - 1.0) ** 2
-                )
-                lat_emp[i, j, k] = model.L[j] + (model.D[i] / model.B[j]) * rel_read[k]
-
-    n_w = model.N * model.M * n_k
-    obj = np.concatenate([c_mod.ravel(), np.zeros(n_w, dtype=float)])
-    integrality = np.concatenate([np.zeros(n_w, dtype=float), np.ones(n_w, dtype=float)])
-
-    rows: list[np.ndarray] = []
-    lbs: list[float] = []
-    ubs: list[float] = []
-
-    # 1. Partition coverage: sum_{j,k} w_{i,j,k} = 1
-    for i in range(model.N):
-        row = np.zeros(2 * n_w, dtype=float)
-        for j in range(model.M):
-            start = (i * model.M + j) * n_k
-            row[start : start + n_k] = 1.0
-        rows.append(row)
-        lbs.append(1.0)
-        ubs.append(1.0)
-
-    # 2. Tier capacity: sum_{i,k} (D_i / r_k) w_{i,j,k} <= S_j
-    for j in range(model.M):
-        row = np.zeros(2 * n_w, dtype=float)
-        for i in range(model.N):
-            start = (i * model.M + j) * n_k
-            row[start : start + n_k] = cap_ijk[i, j]
-        rows.append(row)
-        lbs.append(-np.inf)
-        ubs.append(float(model.S[j]))
-
-    # 3. Partition SLA latency: sum_{j,k} lat_{i,j,k} w_{i,j,k} <= T_i
-    for i in range(model.N):
-        row = np.zeros(2 * n_w, dtype=float)
-        for j in range(model.M):
-            start = (i * model.M + j) * n_k
-            row[start : start + n_k] = lat_mod[i, j]
-        rows.append(row)
-        lbs.append(-np.inf)
-        ubs.append(float(model.T[i]))
-
-    # 4. Single codec selection per (i, j): sum_k y_{i,j,k} = 1
-    for i in range(model.N):
-        for j in range(model.M):
-            row = np.zeros(2 * n_w, dtype=float)
-            start = n_w + (i * model.M + j) * n_k
-            row[start : start + n_k] = 1.0
-            rows.append(row)
-            lbs.append(1.0)
-            ubs.append(1.0)
-
-    # 5. Coupling w_{i,j,k} <= y_{i,j,k}
-    for idx in range(n_w):
-        row = np.zeros(2 * n_w, dtype=float)
-        row[idx] = 1.0
-        row[n_w + idx] = -1.0
-        rows.append(row)
-        lbs.append(-np.inf)
-        ubs.append(0.0)
-
-    res = milp(
-        c=obj,
-        integrality=integrality,
-        bounds=Bounds(0.0, 1.0),
-        constraints=LinearConstraint(np.asarray(rows, dtype=float), lbs, ubs),
-    )
-    if not res.success:
-        return {"feasible": False, "message": str(res.message)}
-
-    w_sol = np.clip(res.x[:n_w].reshape(model.N, model.M, n_k), 0.0, 1.0)
-    y_sol = res.x[n_w:].reshape(model.N, model.M, n_k)
-
-    x_disc = np.sum(w_sol, axis=2)
-    r_disc = np.ones((model.N, model.M), dtype=float)
-    codec_grid: list[list[str]] = [["-" for _ in range(model.M)] for _ in range(model.N)]
-    allocations: list[dict[str, Any]] = []
-
-    for i in range(model.N):
-        for j in range(model.M):
-            k_sel = int(np.argmax(y_sol[i, j]))
-            r_disc[i, j] = float(ratios[k_sel])
-            if x_disc[i, j] > 1e-6:
-                codec_grid[i][j] = labels[k_sel]
-                allocations.append(
-                    {
-                        "partition_id": model.partition_ids[i],
-                        "tier_id": model.tier_ids[j],
-                        "x_ij": float(x_disc[i, j]),
-                        "raw_TB": float(model.D[i] * x_disc[i, j]),
-                        "compressed_TB": float(model.D[i] * x_disc[i, j] / ratios[k_sel]),
-                        "codec": labels[k_sel],
-                        "ratio": float(ratios[k_sel]),
-                    }
-                )
-
-    ev = model.evaluate_solution(x_disc, r_disc)
-    emp_total_cost = float(np.sum(w_sol * c_emp))
-    emp_part_lat = np.sum(w_sol * lat_emp, axis=(1, 2))
-    emp_max_sla_viol = float(np.max(np.maximum(0.0, emp_part_lat - model.T)))
-
-    return {
-        "feasible": True,
-        "pareto_filter": pareto_filter,
-        "n_codecs_candidate": n_k,
-        "x": x_disc,
-        "r": r_disc,
-        "codec_grid": codec_grid,
-        "active_allocations": allocations,
-        "model_cost_eur_month": float(ev["total_cost_eur_month"]),
-        "storage_cost_eur_month": float(ev["storage_cost_eur_month"]),
-        "access_cost_eur_month": float(ev["access_cost_eur_month"]),
-        "empirical_pyarrow_cost_eur_month": emp_total_cost,
-        "max_capacity_violation_TB": float(ev["max_capacity_violation_TB"]),
-        "max_sla_violation_s": float(ev["max_sla_violation_s"]),
-        "empirical_max_sla_violation_s": emp_max_sla_viol,
-        "evaluation": ev,
-    }
-
-
-def evaluate_baselines(
-    model: DataLakeOptimizationModel,
-    opt_cost: float,
-    x_star: np.ndarray,
-    r_star: np.ndarray,
-) -> list[dict[str, Any]]:
-    """Evaluate unoptimized baseline strategies, uniform-codec LPs, and discrete projections."""
-    scenarios: list[dict[str, Any]] = []
-
-    def _record(
-        scenario_id: str,
-        name: str,
-        category: str,
-        description: str,
-        x_mat: np.ndarray,
-        r_mat: np.ndarray,
-    ) -> None:
-        ev = model.evaluate_solution(x_mat, r_mat)
-        cap_viols = np.maximum(0.0, np.asarray(ev["tier_compressed_volume_TB"]) - model.S)
-        sla_viols = np.maximum(0.0, np.asarray(ev["partition_latency_s"]) - model.T)
-        n_cap_viol = int(np.sum(cap_viols > 1e-4))
-        n_sla_viol = int(np.sum(sla_viols > 1e-3))
-        is_feas = bool(n_cap_viol == 0 and n_sla_viol == 0)
-
-        total = float(ev["total_cost_eur_month"])
-        savings_eur = total - opt_cost
-        savings_pct = 100.0 * savings_eur / total if total > 1e-12 else 0.0
-
-        violated_items: list[str] = []
-        for j in range(model.M):
-            if cap_viols[j] > 1e-4:
-                violated_items.append(f"Cap.{model.tier_ids[j]}(+{cap_viols[j]:.2f}TB)")
-        for i in range(model.N):
-            if sla_viols[i] > 1e-3:
-                violated_items.append(f"SLA.{model.partition_ids[i]}(+{sla_viols[i]:.1f}s)")
-
-        scenarios.append(
-            {
-                "scenario_id": scenario_id,
-                "name": name,
-                "category": category,
-                "description": description,
-                "total_cost_eur_month": total,
-                "storage_cost_eur_month": float(ev["storage_cost_eur_month"]),
-                "access_cost_eur_month": float(ev["access_cost_eur_month"]),
-                "savings_vs_this_eur_month": float(savings_eur),
-                "savings_vs_this_pct": float(savings_pct),
-                "cost_ratio_vs_opt": float(total / opt_cost),
-                "feasible": is_feas,
-                "max_capacity_violation_TB": float(ev["max_capacity_violation_TB"]),
-                "max_sla_violation_s": float(ev["max_sla_violation_s"]),
-                "n_sla_partitions_met": int(model.N - n_sla_viol),
-                "n_tiers_capacity_met": int(model.M - n_cap_viol),
-                "violations_summary": "Compleix tot (Factible)" if is_feas else ", ".join(violated_items),
-                "tier_raw_TB": ev["tier_raw_volume_TB"],
-                "tier_compressed_TB": ev["tier_compressed_volume_TB"],
-                "partition_latency_s": ev["partition_latency_s"],
-            }
-        )
-
-    # B1: 100% Hot, No compression (NONE, r=1)
-    x_hot = np.zeros((model.N, model.M), dtype=float)
-    x_hot[:, 0] = 1.0
-    _record(
-        "B1_HOT_NONE",
-        "100% Hot · Sense compressió (NONE)",
-        "Baseline ingenu",
-        "Tot el Data Lake (10 TB) a NVMe/S3 Standard sense comprimir (r=1.0).",
-        x_hot,
-        np.ones((model.N, model.M), dtype=float),
-    )
-
-    # B2: 100% Hot, Maximum compression (ZSTD_19, r=r_max)
-    _record(
-        "B2_HOT_ZSTD19",
-        "100% Hot · Compressió màx. (ZSTD_19)",
-        "Baseline ingenu",
-        "Tot el Data Lake a la capa Hot aplicant ZSTD nivell 19 (r=5.5648).",
-        x_hot,
-        np.full((model.N, model.M), model.r_max, dtype=float),
-    )
-
-    # B3: 100% Warm, No compression (NONE, r=1)
-    x_warm = np.zeros((model.N, model.M), dtype=float)
-    x_warm[:, 1] = 1.0
-    _record(
-        "B3_WARM_NONE",
-        "100% Warm · Sense compressió (NONE)",
-        "Baseline ingenu",
-        "Tot el Data Lake a S3 Infrequent Access sense comprimir (r=1.0).",
-        x_warm,
-        np.ones((model.N, model.M), dtype=float),
-    )
-
-    # B4: 100% Cold, No compression (NONE, r=1)
-    x_cold = np.zeros((model.N, model.M), dtype=float)
-    x_cold[:, 2] = 1.0
-    _record(
-        "B4_COLD_NONE",
-        "100% Cold · Sense compressió (NONE)",
-        "Baseline ingenu",
-        "Tot el Data Lake arxivat a Glacier sense comprimir (r=1.0).",
-        x_cold,
-        np.ones((model.N, model.M), dtype=float),
-    )
-
-    # B5: 100% Cold, Maximum compression (ZSTD_19, r=r_max)
-    _record(
-        "B5_COLD_ZSTD19",
-        "100% Cold · Compressió màx. (ZSTD_19)",
-        "Baseline ingenu",
-        "Tot el Data Lake a Glacier amb compressió màxima ZSTD_19 (r=5.5648).",
-        x_cold,
-        np.full((model.N, model.M), model.r_max, dtype=float),
-    )
-
-    # B6: Rule-based Greedy Tiering by age without compression (respecting S_j)
-    # Fill Hot (1.2 TB) with P1 (0.5) + 0.7 TB of P2; Warm (2.5 TB) with 0.3 TB of P2 + P3 (1.5) + 0.7 TB of P4; Cold with 2.3 TB of P4 + P5 (4.0)
-    x_greedy_nocomp = np.array(
-        [
-            [1.0, 0.0, 0.0],
-            [0.7, 0.3, 0.0],
-            [0.0, 1.0, 0.0],
-            [0.0, 0.7 / 3.0, 2.3 / 3.0],
-            [0.0, 0.0, 1.0],
-        ],
-        dtype=float,
-    )
-    _record(
-        "B6_TIERING_NONE",
-        "Tiering per antiguitat · Sense compressió",
-        "Heurística estàtica",
-        "Ompliment seqüencial Hot->Warm->Cold per antiguitat respectant S_j amb r=1.0.",
-        x_greedy_nocomp,
-        np.ones((model.N, model.M), dtype=float),
-    )
-
-    # B7: Best feasible uniform-codec policies (SNAPPY and LZ4 via exact LP)
-    for codec_lbl in ("SNAPPY", "LZ4"):
-        c_info = next(item for item in cp.CODEC_LOOKUP if item["label"] == codec_lbl)
-        lp_res = solve_fixed_compression_lp(model, float(c_info["ratio"]))
-        if lp_res["feasible"]:
-            _record(
-                f"B7_UNIFORM_{codec_lbl}",
-                f"Tiering LP · Còdec únic ({codec_lbl})",
-                "Baseline factible (1 còdec)",
-                f"Repartiment òptim per capes fixant un únic còdec {codec_lbl} (r={c_info['ratio']:.2f}).",
-                lp_res["x"],
-                lp_res["r"],
-            )
-
-    # Naive nearest-codec discrete projection
-    r_naive = np.asarray(
-        model.evaluate_solution(x_star, r_star)["discrete_projection"]["r_discrete"],
-        dtype=float,
-    )
-    _record(
-        "OPT_DISC_NAIVE",
-        "Projecció discreta ingènua (arrodoniment proper)",
-        "Refinament Parquet",
-        "Arrodoniment al còdec més proper sense reajustar fronteres SLA (viola SLA P2 en +5.35 s).",
-        x_star,
-        r_naive,
-    )
-
-    # Refinement A: SLA-safe MILP discrete projection across all 22 codecs
-    milp_all = solve_discrete_parquet_milp(model, pareto_filter="none")
-    if milp_all["feasible"]:
-        _record(
-            "OPT_DISC_SAFE_ALL",
-            "Òptim Discret SLA-Safe (MILP Parquet)",
-            "Refinament Parquet",
-            "Selecció discreta exacta de còdecs Parquet i reajust LP de x garantint el 100% dels SLAs.",
-            milp_all["x"],
-            milp_all["r"],
-        )
-
-    # Refinement B: SLA-safe MILP restricted to strictly Pareto-efficient codecs
-    milp_pareto = solve_discrete_parquet_milp(model, pareto_filter="strict")
-    if milp_pareto["feasible"]:
-        _record(
-            "OPT_DISC_PARETO",
-            "Òptim Discret Pareto-Estricte (5 còdecs)",
-            "Refinament Parquet",
-            "Selecció discreta restringida a la frontera Pareto estricta (NONE, LZ4, ZSTD_11/18/19).",
-            milp_pareto["x"],
-            milp_pareto["r"],
-        )
-
-    # Continuous Global Optimum C*
-    _record(
-        "OPT_CONT_GLOBAL",
-        "Òptim Global Continu (Model Biconvex)",
-        "Òptim de referència",
-        "Solució òptima global certificada per dualitat Lagrangiana (C* = 183.41 €/mes).",
-        x_star,
-        r_star,
-    )
-
-    return scenarios
-
-
-def find_exact_s1_feasibility_threshold(
-    lo: float = 0.36,
-    hi: float = 0.39,
-    tol: float = 5e-4,
-) -> float:
-    """Locate the exact physical Hot capacity threshold S_{1,min} via bisection."""
-    left, right = float(lo), float(hi)
-    while right - left > tol:
-        mid = 0.5 * (left + right)
-        params = cp.get_params()
-        params["S"][0] = mid
-        res = solve_datalake_optimization(
-            params=params,
-            n_starts=6,
-            seed=42,
-            method="trust-constr",
-            verify_kkt=False,
-        )
-        ok = bool(res["feasible"] and res["best"] is not None and res["best"]["max_primal_viol"] < 1e-5)
-        if ok:
-            right = mid
-        else:
-            left = mid
-    return right
-
-
-def run_s1_capacity_sweep(
-    s1_values: np.ndarray | list[float] | None = None,
-    n_starts: int = 6,
-) -> pd.DataFrame:
-    """Sweep Hot tier capacity S_1 (TB) and track C*, allocations, and KKT shadow prices."""
-    if s1_values is None:
-        s1_grid = np.array(
-            [
-                0.30,
-                0.35,
-                0.38,
-                0.40,
-                0.45,
-                0.50,
-                0.55,
-                0.60,
-                0.70,
-                0.80,
-                0.90,
-                1.00,
-                1.10,
-                1.20,
-                1.30,
-                1.40,
-                1.50,
-                1.65,
-                1.80,
-                2.00,
-                2.25,
-                2.50,
-                2.75,
-                3.00,
-                3.50,
-            ],
-            dtype=float,
-        )
-    else:
-        s1_grid = np.asarray(s1_values, dtype=float)
-
-    rows: list[dict[str, Any]] = []
-    for s1 in s1_grid:
-        params = cp.get_params()
-        params["S"][0] = float(s1)
-        res = solve_datalake_optimization(params=params, n_starts=n_starts, seed=42, method="both")
-
-        is_feas = bool(
-            res["feasible"]
-            and res["best"] is not None
-            and res["best"]["max_primal_viol"] < 1e-5
-        )
-        if not is_feas:
-            rows.append(
-                {
-                    "S_1_TB": float(s1),
-                    "feasible": False,
-                    "total_cost_eur_month": np.nan,
-                    "storage_cost_eur_month": np.nan,
-                    "access_cost_eur_month": np.nan,
-                    "lambda_1_hot": np.nan,
-                    "lambda_2_warm": np.nan,
-                    "lambda_3_cold": np.nan,
-                    "mu_1": np.nan,
-                    "mu_2": np.nan,
-                    "mu_3": np.nan,
-                    "mu_4": np.nan,
-                    "mu_5": np.nan,
-                    "raw_hot_TB": np.nan,
-                    "raw_warm_TB": np.nan,
-                    "raw_cold_TB": np.nan,
-                    "comp_hot_TB": np.nan,
-                    "comp_warm_TB": np.nan,
-                    "comp_cold_TB": np.nan,
-                    "hot_util_pct": np.nan,
-                    "warm_util_pct": np.nan,
-                    "kkt_satisfied": False,
-                }
-            )
-            continue
-
-        ev = res["evaluation"]
-        mults = res["kkt"]["multipliers"]
-        lam = mults["lambda"]
-        mu = mults["mu"]
-        rows.append(
-            {
-                "S_1_TB": float(s1),
-                "feasible": True,
-                "total_cost_eur_month": float(ev["total_cost_eur_month"]),
-                "storage_cost_eur_month": float(ev["storage_cost_eur_month"]),
-                "access_cost_eur_month": float(ev["access_cost_eur_month"]),
-                "lambda_1_hot": float(lam[0]),
-                "lambda_2_warm": float(lam[1]),
-                "lambda_3_cold": float(lam[2]),
-                "mu_1": float(mu[0]),
-                "mu_2": float(mu[1]),
-                "mu_3": float(mu[2]),
-                "mu_4": float(mu[3]),
-                "mu_5": float(mu[4]),
-                "raw_hot_TB": float(ev["tier_raw_volume_TB"][0]),
-                "raw_warm_TB": float(ev["tier_raw_volume_TB"][1]),
-                "raw_cold_TB": float(ev["tier_raw_volume_TB"][2]),
-                "comp_hot_TB": float(ev["tier_compressed_volume_TB"][0]),
-                "comp_warm_TB": float(ev["tier_compressed_volume_TB"][1]),
-                "comp_cold_TB": float(ev["tier_compressed_volume_TB"][2]),
-                "hot_util_pct": float(ev["tier_utilization_pct"][0]),
-                "warm_util_pct": float(ev["tier_utilization_pct"][1]),
-                "kkt_satisfied": bool(res["kkt"]["kkt_satisfied"]),
-            }
-        )
-
-    return pd.DataFrame(rows)
-
-
-def run_sla_global_sweep(
-    tau_values: np.ndarray | list[float] | None = None,
-    n_starts: int = 6,
-) -> pd.DataFrame:
-    """Sweep global SLA multiplier tau where T_i(tau) = tau * T_{i,base}."""
-    if tau_values is None:
-        tau_grid = np.array(
-            [
-                0.60,
-                0.65,
-                0.68,
-                0.70,
-                0.72,
-                0.75,
-                0.80,
-                0.85,
-                0.90,
-                0.95,
-                1.00,
-                1.05,
-                1.10,
-                1.20,
-                1.35,
-                1.50,
-                1.75,
-                2.00,
-            ],
-            dtype=float,
-        )
-    else:
-        tau_grid = np.asarray(tau_values, dtype=float)
-
-    rows: list[dict[str, Any]] = []
-    for tau in tau_grid:
-        params = cp.get_params()
-        params["T"] = cp.T * float(tau)
-        res = solve_datalake_optimization(params=params, n_starts=n_starts, seed=42, method="both")
-
-        is_feas = bool(
-            res["feasible"]
-            and res["best"] is not None
-            and res["best"]["max_primal_viol"] < 1e-5
-        )
-        if not is_feas:
-            rows.append(
-                {
-                    "tau_sla_factor": float(tau),
-                    "T1_s": float(cp.T[0] * tau),
-                    "T2_s": float(cp.T[1] * tau),
-                    "feasible": False,
-                    "total_cost_eur_month": np.nan,
-                    "storage_cost_eur_month": np.nan,
-                    "access_cost_eur_month": np.nan,
-                    "lambda_1_hot": np.nan,
-                    "mu_1": np.nan,
-                    "mu_2": np.nan,
-                    "mu_3": np.nan,
-                    "mu_4": np.nan,
-                    "mu_5": np.nan,
-                    "sum_mu_T_eur_month": np.nan,
-                    "raw_hot_TB": np.nan,
-                    "raw_warm_TB": np.nan,
-                    "raw_cold_TB": np.nan,
-                }
-            )
-            continue
-
-        ev = res["evaluation"]
-        mults = res["kkt"]["multipliers"]
-        lam = mults["lambda"]
-        mu = np.asarray(mults["mu"], dtype=float)
-        t_vec = cp.T * float(tau)
-        # By chain rule: -dC*/dtau = sum_i mu_i^* * T_{i,base}
-        d_cost_d_tau = float(np.sum(mu * cp.T))
-
-        rows.append(
-            {
-                "tau_sla_factor": float(tau),
-                "T1_s": float(t_vec[0]),
-                "T2_s": float(t_vec[1]),
-                "feasible": True,
-                "total_cost_eur_month": float(ev["total_cost_eur_month"]),
-                "storage_cost_eur_month": float(ev["storage_cost_eur_month"]),
-                "access_cost_eur_month": float(ev["access_cost_eur_month"]),
-                "lambda_1_hot": float(lam[0]),
-                "mu_1": float(mu[0]),
-                "mu_2": float(mu[1]),
-                "mu_3": float(mu[2]),
-                "mu_4": float(mu[3]),
-                "mu_5": float(mu[4]),
-                "dC_dtau_sensitivity": d_cost_d_tau,
-                "raw_hot_TB": float(ev["tier_raw_volume_TB"][0]),
-                "raw_warm_TB": float(ev["tier_raw_volume_TB"][1]),
-                "raw_cold_TB": float(ev["tier_raw_volume_TB"][2]),
-            }
-        )
-
-    return pd.DataFrame(rows)
-
-
-def run_t2_sla_sweep(
-    t2_values: np.ndarray | list[float] | None = None,
-    n_starts: int = 6,
-) -> pd.DataFrame:
-    """Sweep active bottleneck SLA T_2 (Partition P2, base=35.0 s, T_min_hot=20.05 s)."""
-    if t2_values is None:
-        t2_grid = np.array(
-            [
-                19.5,
-                20.0,
-                20.1,
-                20.25,
-                20.5,
-                21.0,
-                22.0,
-                23.5,
-                25.0,
-                27.5,
-                30.0,
-                32.5,
-                35.0,
-                36.5,
-                38.0,
-                40.0,
-                45.0,
-                50.0,
-            ],
-            dtype=float,
-        )
-    else:
-        t2_grid = np.asarray(t2_values, dtype=float)
-
-    rows: list[dict[str, Any]] = []
-    for t2 in t2_grid:
-        params = cp.get_params()
-        params["T"][1] = float(t2)
-        res = solve_datalake_optimization(params=params, n_starts=n_starts, seed=42, method="both")
-
-        is_feas = bool(
-            res["feasible"]
-            and res["best"] is not None
-            and res["best"]["max_primal_viol"] < 1e-5
-        )
-        if not is_feas:
-            rows.append(
-                {
-                    "T_2_s": float(t2),
-                    "feasible": False,
-                    "total_cost_eur_month": np.nan,
-                    "lambda_1_hot": np.nan,
-                    "mu_2": np.nan,
-                    "r_21_hot": np.nan,
-                    "x_21_hot": np.nan,
-                    "x_41_hot": np.nan,
-                }
-            )
-            continue
-
-        ev = res["evaluation"]
-        mults = res["kkt"]["multipliers"]
-        rows.append(
-            {
-                "T_2_s": float(t2),
-                "feasible": True,
-                "total_cost_eur_month": float(ev["total_cost_eur_month"]),
-                "lambda_1_hot": float(mults["lambda"][0]),
-                "mu_2": float(mults["mu"][1]),
-                "r_21_hot": float(res["r_opt"][1, 0]),
-                "x_21_hot": float(res["x_opt"][1, 0]),
-                "x_41_hot": float(res["x_opt"][3, 0]),
-            }
-        )
-
-    return pd.DataFrame(rows)
-
-
-def run_joint_s1_tau_grid(
-    s1_grid: np.ndarray | list[float] | None = None,
-    tau_grid: np.ndarray | list[float] | None = None,
-    n_starts: int = 4,
-) -> pd.DataFrame:
-    """Evaluate a 2D FinOps trade-off surface over (S_1, tau_SLA)."""
-    s1_vals = (
-        np.array([0.45, 0.60, 0.80, 1.00, 1.20, 1.50, 2.00, 2.50, 3.00], dtype=float)
-        if s1_grid is None
-        else np.asarray(s1_grid, dtype=float)
-    )
-    tau_vals = (
-        np.array([0.70, 0.80, 0.90, 1.00, 1.15, 1.35, 1.60], dtype=float)
-        if tau_grid is None
-        else np.asarray(tau_grid, dtype=float)
-    )
-
-    rows: list[dict[str, Any]] = []
+def run_sensitivity_sweeps(model):
+    """Executa els escombrats 1D sobre la capacitat Hot (S_1) i els límits SLA (T_2, tau)."""
+    # 1. Sensibilitat sobre S_1 (capacitat Hot)
+    s1_vals = [0.35, 0.40, 0.50, 0.60, 0.80, 1.00, 1.20, 1.40, 1.60, 2.00, 2.50, 3.00]
+    s1_rows = []
+    for s1 in s1_vals:
+        p = cp.get_params(); p["S"][0] = s1
+        m = DataLakeModel(p)
+        try:
+            opt = solve_datalake_optimization(m, n_starts=5, seed=42)
+            b = opt["best"]
+            s1_rows.append({"S1_TB": s1, "feasible": True, "cost_eur": b["cost"], "lambda_1": float(b["multipliers"]["lambda"][0])})
+        except Exception:
+            s1_rows.append({"S1_TB": s1, "feasible": False, "cost_eur": np.nan, "lambda_1": np.nan})
+    df_s1 = pd.DataFrame(s1_rows)
+    df_s1.to_csv(RESULTS_DIR / "sensitivity_s1.csv", index=False)
+
+    # 2. Sensibilitat sobre T_2 (SLA P2) i factor global tau
+    t2_vals = [20.5, 22.0, 25.0, 30.0, 35.0, 40.0, 45.0]
+    t2_rows = []
+    for t2 in t2_vals:
+        p = cp.get_params(); p["T"][1] = t2
+        m = DataLakeModel(p)
+        opt = solve_datalake_optimization(m, n_starts=5, seed=42)
+        b = opt["best"]
+        t2_rows.append({"T2_s": t2, "cost_eur": b["cost"], "mu_2": float(b["multipliers"]["mu"][1])})
+    df_t2 = pd.DataFrame(t2_rows)
+    df_t2.to_csv(RESULTS_DIR / "sensitivity_t2.csv", index=False)
+
+    tau_vals = [0.70, 0.80, 0.90, 1.00, 1.10, 1.30, 1.60]
+    tau_rows = []
     for tau in tau_vals:
-        for s1 in s1_vals:
-            params = cp.get_params()
-            params["S"][0] = float(s1)
-            params["T"] = cp.T * float(tau)
-            res = solve_datalake_optimization(
-                params=params,
-                n_starts=n_starts,
-                seed=42,
-                method="SLSQP",
-                verify_kkt=True,
-            )
-            ok = bool(
-                res["feasible"]
-                and res["best"] is not None
-                and res["best"]["max_primal_viol"] < 1e-4
-            )
-            rows.append(
-                {
-                    "S_1_TB": float(s1),
-                    "tau_sla_factor": float(tau),
-                    "feasible": ok,
-                    "total_cost_eur_month": float(res["cost_opt"]) if ok else np.nan,
-                    "lambda_1_hot": float(res["kkt"]["multipliers"]["lambda"][0]) if ok else np.nan,
-                    "mu_2": float(res["kkt"]["multipliers"]["mu"][1]) if ok else np.nan,
-                }
-            )
+        p = cp.get_params(); p["T"] = p["T"] * tau
+        m = DataLakeModel(p)
+        opt = solve_datalake_optimization(m, n_starts=5, seed=42)
+        tau_rows.append({"tau": tau, "cost_eur": opt["best"]["cost"]})
+    df_tau = pd.DataFrame(tau_rows)
+    df_tau.to_csv(RESULTS_DIR / "sensitivity_sla_global.csv", index=False)
 
-    return pd.DataFrame(rows)
+    return df_s1, df_t2, df_tau
+
+
+def plot_experiments_figures(df_base, x_opt, r_opt, milp_res, df_s1, df_t2, df_tau):
+    """Genera les figures 5 a 8 de forma clara i directa."""
+    # Figura 5: Comparativa amb baselines
+    fig, ax = plt.subplots(figsize=(9.5, 4.5), dpi=200)
+    sub = df_base[df_base["total_eur"] < 1500].sort_values("total_eur")
+    cols = ["#16a34a" if f else "#ef4444" for f in sub["feasible"]]
+    ax.barh(sub["strategy"], sub["total_eur"], color=cols)
+    ax.set_xlabel("Factura mensual (€/mes)")
+    ax.set_title("Òptim vs. Escenaris Base (verd = factible, vermell = incompleix)")
+    ax.grid(axis="x", alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig5_baselines_monthly_bill.png")
+    plt.close(fig)
+
+    # Figura 6: Volum brut vs físic comprimit per capa
+    fig, ax = plt.subplots(figsize=(8.5, 4.2), dpi=200)
+    raw_t = np.sum(cp.D[:, None] * x_opt, axis=0)
+    comp_t = np.sum(cp.D[:, None] * x_opt / r_opt, axis=0)
+    idx = np.arange(3)
+    ax.bar(idx - 0.18, raw_t, 0.35, label="Volum brut (TB)", color="#94a3b8")
+    ax.bar(idx + 0.18, comp_t, 0.35, label="Volum físic comprimit (TB)", color="#2563eb")
+    ax.set_xticks(idx)
+    ax.set_xticklabels(cp.TIER_NAMES)
+    ax.set_ylabel("Volum (TB/mes)")
+    ax.set_title(f"Compressió per capa (MILP discret real = {milp_res['model_cost_eur_month']:.2f} €/mes)")
+    ax.legend()
+    ax.grid(axis="y", alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig6_tier_distribution_discrete_refinement.png")
+    plt.close(fig)
+
+    # Figura 7: Sensibilitat de S_1 (Hot)
+    fig, ax = plt.subplots(figsize=(8.5, 4.2), dpi=200)
+    ok = df_s1[df_s1["feasible"]]
+    ax.plot(ok["S1_TB"], ok["cost_eur"], "o-", color="#2563eb", lw=2, label="Cost òptim (€/mes)")
+    ax.axvline(1.20, color="#dc2626", ls="--", label="Disseny base (1.20 TB)")
+    ax.set_xlabel("Capacitat física capa Hot S₁ (TB)")
+    ax.set_ylabel("Cost mensual (€/mes)")
+    ax.set_title("Sensibilitat respecte a la capacitat de Hot (S₁)")
+    ax.legend()
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig7_sensitivity_s1_capacity.png")
+    plt.close(fig)
+
+    # Figura 8: Sensibilitat dels SLAs (T_2 i factor global tau)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.2), dpi=200)
+    ax1.plot(df_t2["T2_s"], df_t2["cost_eur"], "o-", color="#0ea5e9", lw=2)
+    ax1.axvline(35.0, color="#dc2626", ls="--", label="SLA base P2 (35 s)")
+    ax1.set_title("Sensibilitat a l'SLA de P2 (T₂)")
+    ax1.set_xlabel("Límit T₂ (s)"); ax1.set_ylabel("Cost (€/mes)")
+    ax1.legend(); ax1.grid(alpha=0.3)
+
+    ax2.plot(df_tau["tau"] * 100, df_tau["cost_eur"], "s-", color="#16a34a", lw=2)
+    ax2.axvline(100.0, color="#dc2626", ls="--", label="SLA base (100%)")
+    ax2.set_title("Sensibilitat global dels SLAs (τ)")
+    ax2.set_xlabel("Factor SLA (%)"); ax2.set_ylabel("Cost (€/mes)")
+    ax2.legend(); ax2.grid(alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig8_sensitivity_sla_finops.png")
+    plt.close(fig)
+
+
+def run_experiments_stage(plots_only=False, verbose=True):
+    """Executa tots els experiments (Persona 3)."""
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    FIG_DIR.mkdir(parents=True, exist_ok=True)
+
+    opt = solve_datalake_optimization(n_starts=5, seed=42)
+    model = opt["model"]
+    best = opt["best"]
+
+    df_base = evaluate_baselines(model, best["x"], best["r"], best["cost"])
+    milp_res = solve_discrete_milp(model)
+    df_s1, df_t2, df_tau = run_sensitivity_sweeps(model)
+    plot_experiments_figures(df_base, best["x"], best["r"], milp_res, df_s1, df_t2, df_tau)
+
+    if verbose:
+        print(f"Experiments complets: MILP={milp_res['model_cost_eur_month']:.2f} EUR/mes")
+    return {"milp_cost": milp_res["model_cost_eur_month"]}

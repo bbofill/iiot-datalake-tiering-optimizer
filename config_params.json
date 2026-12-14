@@ -58,34 +58,34 @@
     },
     {
       "id": "P3",
-      "name": "Diagnòstic setmanal (3-7d)",
+      "name": "Diagn\u00f2stic setmanal (3-7d)",
       "D": 1.5,
       "f": 12.0,
       "T": 100.0
     },
     {
       "id": "P4",
-      "name": "Tendències mensuals (1-4set)",
+      "name": "Tend\u00e8ncies mensuals (1-4set)",
       "D": 3.0,
       "f": 4.0,
       "T": 250.0
     },
     {
       "id": "P5",
-      "name": "Arxiu històric (>1mes)",
+      "name": "Arxiu hist\u00f2ric (>1mes)",
       "D": 4.0,
       "f": 0.1,
       "T": 1500.0
     }
   ],
   "calibration": {
-    "alpha": 0.16660008883945068,
+    "alpha": 0.1666000888182078,
     "alpha_se": 0.014155034247358705,
-    "alpha_r2": 0.7363618449330449,
+    "alpha_r2": 0.7363618449330448,
     "alpha_rmse": 0.7462282897518475,
     "alpha_all22": 0.15900236830294,
     "alpha_all22_r2": 0.5729066504660267,
-    "beta": 0.09232230375828113,
+    "beta": 0.09232230371951544,
     "beta_se": 0.001338249578776707,
     "beta_r2": 0.9975544636628754,
     "beta_rmse": 0.041314800273921586,
